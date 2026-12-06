@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>实时镜头</title>
+<style>
+/* VOICE: 安静的取景器，画面是主角，按钮退到边上
+   IDEA: 一台带滤镜转盘的相机
+   PICTURE: 全屏实时画面
+   COLOUR and TYPE: 纯黑底，白字，录制用一点红 #ff3b30；系统字体
+   LAYOUT: 画面铺满，顶部状态，底部滤镜条 + 快门 */
+:root{--red:#ff3b30;--ink:#fff;--dim:rgba(255,255,255,.62);--glass:rgba(20,20,20,.55)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;touch-action:manipulation}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:#000}
+#cv{width:100%;height:100%;object-fit:cover;display:block}
+video{display:none}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  background:linear-gradient(#000a,#0000);pointer-events:none}
+.top>*{pointer-events:auto}
+.pill{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-radius:99px;padding:6px 12px;font-size:13px;color:var(--dim);white-space:nowrap}
+#rec{display:none;color:#fff;background:var(--red)}
+#rec.on{display:inline-block}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 14px);
+  background:linear-gradient(#0000,#000c 40%)}
+#fx{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 14px 14px;scrollbar-width:none}
+#fx::-webkit-scrollbar{display:none}
+#fx button{flex:none;scroll-snap-align:center;min-height:40px;padding:8px 14px;border-radius:99px;border:1px solid #ffffff2a;
+  background:var(--glass);color:var(--dim);font:inherit;font-size:15px}
+#fx button.on{background:#fff;color:#000;border-color:#fff;font-weight:600}
+.row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 22px}
+.side{display:flex;gap:10px;align-items:center}
+.side.r{justify-content:flex-end}
+.ic{width:48px;height:48px;border-radius:50%;border:0;background:var(--glass);color:#fff;font-size:13px;display:grid;place-items:center}
+.ic svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#shot{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:transparent;padding:5px}
+#shot i{display:block;width:100%;height:100%;border-radius:50%;background:var(--red);transition:all .2s}
+#shot.on i{border-radius:8px;transform:scale(.5)}
+#amt{width:100%;accent-color:#fff;margin:0 0 10px}
+.amtrow{white-space:nowrap;padding:0 22px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--dim)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#gate,#sheet{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#000;text-align:center;z-index:5}
+#gate h1{font-size:34px;line-height:1.05;margin:0 0 10px;font-weight:700}
+#gate p{color:var(--dim);max-width:30em;margin:0 auto 22px}
+.big{min-height:52px;padding:0 28px;border-radius:99px;border:0;background:#fff;color:#000;font:600 17px/1 inherit}
+#msg{color:#ffb4ae;margin-top:16px;font-size:14px;max-width:30em}
+#sheet{display:none;background:#000e;align-content:center;gap:14px}
+#sheet video,#sheet img{display:block;max-width:92vw;max-height:62vh;border-radius:14px;background:#111}
+#sheet .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ghost{min-height:48px;padding:0 22px;border-radius:99px;border:1px solid #fff5;background:transparent;color:#fff;font:inherit}
+#hint{font-size:13px;color:var(--dim);max-width:26em}
+@media (prefers-reduced-motion:reduce){#shot i{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas></div>
+<video id="vid" playsinline muted autoplay></video>
+
+<div class="top">
+  <span class="pill" id="name">原画</span>
+  <span class="pill" id="rec">● 00:00</span>
+  <span class="pill" id="fps">-- fps</span>
+</div>
+
+<div class="bottom">
+  <div id="fx"></div>
+  <div class="amtrow"><span>强度</span><input id="amt" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="强度"></div>
+  <div class="row">
+    <div class="side">
+      <button class="ic" id="snap" aria-label="拍照"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-2.5h3L15 7"/></svg></button>
+    </div>
+    <button id="shot" aria-label="开始录像"><i></i></button>
+    <div class="side r">
+      <button class="ic" id="mic" aria-label="录音开关">声音</button>
+      <button class="ic" id="flip" aria-label="切换前后摄像头"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div id="gate">
+  <div>
+    <h1>实时镜头</h1>
+    <p>用手机摄像头拍，滤镜在手机上实时算出来，画面不上传。左右滑动或点下面的名字换效果，红键录像，左边拍照。</p>
+    <button class="big" id="start">打开摄像头</button>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<div id="sheet">
+  <div id="media"></div>
+  <div class="acts">
+    <button class="big" id="save">保存 / 分享</button>
+    <button class="ghost" id="close">继续拍</button>
+  </div>
+  <div id="hint">iPhone：点“保存 / 分享”，再选“存储视频”或“存储图像”。若没有弹出，长按画面保存。</div>
+</div>
+
+<script>
+{
+const FX = [
+  ['原画',0],['X光',1],['热成像',2],['霓虹线',3],['漫画',4],
+  ['像素',5],['万花筒',6],['故障',7],['素描',8],['液态',9],['ASCII',10]
+];
+const $ = id => document.getElementById(id);
+const cv = $('cv'), vid = $('vid');
+const gl = cv.getContext('webgl', {preserveDrawingBuffer:true, antialias:false});
+let mode = 0, facing = 'user', stream = null, useMic = false, t0 = performance.now();
+
+$('fx').innerHTML = FX.map(([n,m],i)=>`<button data-i="${i}">${n}</button>`).join('');
+function setFx(i){
+  i = (i + FX.length) % FX.length; mode = i;
+  [...$('fx').children].forEach((b,j)=>b.classList.toggle('on', j===i));
+  $('fx').children[i].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+  $('name').textContent = FX[i][0];
+  try{localStorage.setItem('fx', i)}catch(e){}
+}
+$('fx').addEventListener('click', e=>{const b=e.target.closest('button'); if(b) setFx(+b.dataset.i)});
+
+const VS = `attribute vec2 p;varying vec2 uv;uniform float mir;
+void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);if(mir>.5)uv.x=1.-uv.x;gl_Position=vec4(p,0,1);}`;
+const FS = `precision mediump float;varying vec2 uv;uniform sampler2D tex;uniform vec2 res;
+uniform float t,amt;uniform int mode;
+vec3 S(vec2 u){return texture2D(tex,clamp(u,0.,1.)).rgb;}
+float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float edge(vec2 u){vec2 e=1.5/res;
+ float a=L(S(u+vec2(-e.x,-e.y))),b=L(S(u+vec2(0,-e.y))),c=L(S(u+vec2(e.x,-e.y)));
+ float d=L(S(u+vec2(-e.x,0))),f=L(S(u+vec2(e.x,0)));
+ float g=L(S(u+vec2(-e.x,e.y))),h=L(S(u+vec2(0,e.y))),i=L(S(u+vec2(e.x,e.y)));
+ float gx=-a-2.*d-g+c+2.*f+i,gy=-a-2.*b-c+g+2.*h+i;return sqrt(gx*gx+gy*gy);}
+vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}
+float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+ vec2 u=uv;vec3 o=S(u);vec3 c=o;
+ if(mode==1){float e=edge(u);float l=1.-L(o);
+  c=vec3(.55,.8,1.)*(pow(l,2.2)*.75+e*2.2);c+=vec3(.2,.5,.9)*e*e;}
+ else if(mode==2){float l=L(o);l=smoothstep(.05,.95,l);
+  c=mix(vec3(0,0,.25),vec3(.5,0,.6),smoothstep(0.,.25,l));c=mix(c,vec3(1,.1,0),smoothstep(.25,.55,l));
+  c=mix(c,vec3(1,.85,0),smoothstep(.55,.8,l));c=mix(c,vec3(1),smoothstep(.85,1.,l));}
+ else if(mode==3){float e=smoothstep(.15,.6,edge(u));c=hue(fract(u.y*.6+t*.15))*e*1.6+o*.08;}
+ else if(mode==4){vec3 q=floor(o*4.+.5)/4.;float e=smoothstep(.25,.5,edge(u));
+  vec2 g=fract(u*res/7.)-.5;float dot_=step(length(g),.5*(1.-L(o)));
+  c=mix(q,q*.75,dot_*.6);c=mix(c,vec3(0),e);}
+ else if(mode==5){float n=mix(160.,28.,amt);vec2 cell=vec2(n,n*res.y/res.x);vec2 q=(floor(u*cell)+.5)/cell;
+  vec3 s=S(q);c=floor(s*5.+.5)/5.;vec2 f=fract(u*cell);c*=.85+.15*step(.08,min(f.x,f.y));}
+ else if(mode==6){vec2 p=u-.5;p.x*=res.x/res.y;float r=length(p),a=atan(p.y,p.x)+t*.2;
+  float k=6.2831853/8.;a=mod(a,k);a=abs(a-k*.5);p=r*vec2(cos(a),sin(a));p.x*=res.y/res.x;c=S(p+.5);}
+ else if(mode==7){float b=floor(u.y*24.+floor(t*12.));float j=(rnd(vec2(b,floor(t*10.)))-.5)*.08*step(.7,rnd(vec2(b*.3,floor(t*6.))));
+  vec2 w=u+vec2(j,0);float s=.012*amt+.004;c=vec3(S(w+vec2(s,0)).r,S(w).g,S(w-vec2(s,0)).b);
+  c*=.88+.12*sin(u.y*res.y*1.5);c+=(rnd(u+t)-.5)*.08;}
+ else if(mode==8){float e=edge(u);float l=L(o);
+  float hatch=step(.5,fract((u.x+u.y)*res.y/6.))*step(l,.45)+step(.5,fract((u.x-u.y)*res.y/6.))*step(l,.25);
+  float ink=clamp(e*2.5+hatch*.35,0.,1.);c=mix(vec3(.97,.95,.9),vec3(.12,.12,.16),ink);}
+ else if(mode==9){vec2 w=u;w.x+=sin(u.y*14.+t*2.)*.012*(amt+.2);w.y+=cos(u.x*12.+t*1.6)*.012*(amt+.2);
+  c=S(w);c=mix(c,c*vec3(.8,1.,1.15),.4);}
+ else if(mode==10){vec2 cell=vec2(res.x/8.,res.y/12.);vec2 id=floor(u*cell),f=fract(u*cell);
+  float l=L(S((id+.5)/cell));float lv=floor(l*5.);vec2 g=f-.5;float m=0.;
+  if(lv>=1.)m=step(length(g),.12);if(lv>=2.)m=max(m,step(abs(g.y),.07)*step(abs(g.x),.32));
+  if(lv>=3.)m=max(m,step(abs(g.x),.07)*step(abs(g.y),.36));if(lv>=4.)m=max(m,step(abs(abs(g.x)-abs(g.y)),.07)*step(length(g),.42));
+  c=vec3(.25,1.,.45)*m*(.5+l);}
+ if(mode!=0&&mode!=5&&mode!=7&&mode!=9)c=mix(o,c,amt*.6+.4);
+ gl_FragColor=vec4(c,1);}`;
+
+function sh(type, src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+const pg = gl.createProgram();
+gl.attachShader(pg, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(pg); gl.useProgram(pg);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+const pl = gl.getAttribLocation(pg,'p'); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl,2,gl.FLOAT,false,0,0);
+const U = n => gl.getUniformLocation(pg,n);
+const uRes=U('res'),uT=U('t'),uAmt=U('amt'),uMode=U('mode'),uMir=U('mir');
+const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+
+let frames=0, lastF=performance.now();
+function draw(){
+  if(vid.readyState >= 2 && vid.videoWidth){
+    const vw=vid.videoWidth, vh=vid.videoHeight, k=Math.min(1, 1280/Math.max(vw,vh));
+    const w=Math.round(vw*k), h=Math.round(vh*k);
+    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,vid);
+    gl.uniform2f(uRes,w,h); gl.uniform1f(uT,(performance.now()-t0)/1000);
+    gl.uniform1f(uAmt,+$('amt').value); gl.uniform1i(uMode,FX[mode][1]); gl.uniform1f(uMir, facing==='user'?1:0);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4); frames++;
+  }
+  const now=performance.now(); if(now-lastF>1000){$('fps').textContent=Math.round(frames*1000/(now-lastF))+' fps';frames=0;lastF=now;}
+  requestAnimationFrame(draw);
+}
+
+async function startCam(){
+  $('msg').textContent='';
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
+    $('msg').textContent='这个地址不是 HTTPS，手机浏览器不允许打开摄像头。请用 https:// 开头的链接打开。';return;}
+  if(stream) stream.getTracks().forEach(tr=>tr.stop());
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:useMic,
+      video:{facingMode:facing,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});
+    vid.srcObject = stream; await vid.play().catch(()=>{});
+    $('gate').style.display='none';
+  }catch(e){
+    $('msg').textContent = e.name==='NotAllowedError' ? '摄像头权限被拒绝。请在浏览器设置里允许本网站使用摄像头，然后刷新。' : '打不开摄像头：'+e.message;
+    $('gate').style.display='grid';
+  }
+}
+$('start').onclick = startCam;
+$('flip').onclick = ()=>{ if(rec) return; facing = facing==='user'?'environment':'user'; startCam(); };
+$('mic').onclick = ()=>{ if(rec) return; useMic=!useMic; $('mic').style.background=useMic?'#fff':''; $('mic').style.color=useMic?'#000':'#fff'; startCam(); };
+
+// 滑动换效果
+let sx=null;
+$('stage').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+$('stage').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)setFx(mode+(dx<0?1:-1));sx=null});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')setFx(mode+1);if(e.key==='ArrowLeft')setFx(mode-1)});
+
+// 录像
+let rec=null, chunks=[], recStart=0, recTimer=null, lastBlob=null, lastName='';
+function pickType(){for(const m of ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'])
+  if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return '';}
+$('shot').onclick = ()=>{
+  if(rec){rec.stop();return;}
+  if(!window.MediaRecorder||!cv.captureStream){alert0('这个浏览器不支持录像，可以先用拍照。');return;}
+  const s = cv.captureStream(30);
+  if(useMic&&stream) stream.getAudioTracks().forEach(tr=>s.addTrack(tr));
+  const type=pickType(); chunks=[];
+  rec = new MediaRecorder(s, type?{mimeType:type,videoBitsPerSecond:6e6}:{});
+  rec.ondataavailable = e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop = ()=>{
+    clearInterval(recTimer); $('rec').classList.remove('on'); $('shot').classList.remove('on');
+    const mt=rec.mimeType||type||'video/webm'; rec=null;
+    lastBlob=new Blob(chunks,{type:mt}); lastName='实时镜头-'+stamp()+(mt.includes('mp4')?'.mp4':'.webm');
+    const v=document.createElement('video'); v.src=URL.createObjectURL(lastBlob); v.controls=true; v.playsInline=true; v.loop=true;
+    showSheet(v); v.play().catch(()=>{});
+  };
+  rec.start(500); recStart=Date.now(); $('rec').classList.add('on'); $('shot').classList.add('on');
+  recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);$('rec').textContent='● '+String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},250);
+};
+$('snap').onclick = ()=>{
+  cv.toBlob(b=>{lastBlob=b;lastName='实时镜头-'+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showSheet(im);},'image/jpeg',.92);
+};
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());}
+function showSheet(el){$('media').replaceChildren(el);$('sheet').style.display='grid';}
+function alert0(t){$('hint').textContent=t;$('media').replaceChildren();$('sheet').style.display='grid';}
+$('close').onclick=()=>{$('sheet').style.display='none';$('hint').textContent='iPhone：点“保存 / 分享”，再选“存储视频”或“存储图像”。若没有弹出，长按画面保存。'};
+$('save').onclick = async ()=>{
+  if(!lastBlob) return;
+  const f = new File([lastBlob], lastName, {type:lastBlob.type});
+  try{ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;} }catch(e){ if(e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=lastName; document.body.appendChild(a); a.click(); a.remove();
+};
+
+let saved=0; try{saved=+localStorage.getItem('fx')||0}catch(e){}
+setFx(saved); draw();
+if(location.hash==='#auto') startCam();
+}
+</script>
+</body>
+</html>

@@ -2,263 +2,541 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#000000">
-<title>实时镜头</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05080f">
+<title>全身透视体态镜</title>
 <style>
-/* VOICE: 安静的取景器，画面是主角，按钮退到边上
-   IDEA: 一台带滤镜转盘的相机
-   PICTURE: 全屏实时画面
-   COLOUR and TYPE: 纯黑底，白字，录制用一点红 #ff3b30；系统字体
-   LAYOUT: 画面铺满，顶部状态，底部滤镜条 + 快门 */
-:root{--red:#ff3b30;--ink:#fff;--dim:rgba(255,255,255,.62);--glass:rgba(20,20,20,.55)}
+/* VOICE: 冷静的检查室，读数清楚，不吓人
+   IDEA: 一面会透视的落地镜 + 一张体态检查单
+   PICTURE: 全屏实时画面，骨骼发光叠在人身上
+   COLOUR and TYPE: 深夜蓝 #05080f，骨骼冰蓝 #bfe6ff，正常绿 #57d98a，注意橙 #ffb347，偏高红 #ff5d73；系统字体
+   LAYOUT: 画面铺满；手机上检查单是底部抽屉，宽屏时是右侧栏 */
+:root{--bg:#05080f;--panel:rgba(14,19,32,.88);--line:#263049;--fg:#eef2fa;--dim:#8d97b3;--acc:#7fd1ff;--ok:#57d98a;--warn:#ffb347;--bad:#ff5d73}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;
-  font:16px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;touch-action:manipulation}
-#stage{position:fixed;inset:0;display:grid;place-items:center;background:#000}
-#cv{width:100%;height:100%;object-fit:cover;display:block}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;background:radial-gradient(ellipse at 50% 40%,#111a2c,#04060b 75%)}
 video{display:none}
-.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
-  display:flex;justify-content:space-between;align-items:center;gap:8px;
-  background:linear-gradient(#000a,#0000);pointer-events:none}
+.top{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;pointer-events:none}
 .top>*{pointer-events:auto}
-.pill{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border-radius:99px;padding:6px 12px;font-size:13px;color:var(--dim);white-space:nowrap}
-#rec{display:none;color:#fff;background:var(--red)}
-#rec.on{display:inline-block}
-.bottom{position:fixed;left:0;right:0;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 14px);
-  background:linear-gradient(#0000,#000c 40%)}
-#fx{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 14px 14px;scrollbar-width:none}
-#fx::-webkit-scrollbar{display:none}
-#fx button{flex:none;scroll-snap-align:center;min-height:40px;padding:8px 14px;border-radius:99px;border:1px solid #ffffff2a;
-  background:var(--glass);color:var(--dim);font:inherit;font-size:15px}
-#fx button.on{background:#fff;color:#000;border-color:#fff;font-weight:600}
-.row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 22px}
-.side{display:flex;gap:10px;align-items:center}
-.side.r{justify-content:flex-end}
-.ic{width:48px;height:48px;border-radius:50%;border:0;background:var(--glass);color:#fff;font-size:13px;display:grid;place-items:center}
-.ic svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#shot{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:transparent;padding:5px}
-#shot i{display:block;width:100%;height:100%;border-radius:50%;background:var(--red);transition:all .2s}
-#shot.on i{border-radius:8px;transform:scale(.5)}
-#amt{width:100%;accent-color:#fff;margin:0 0 10px}
-.amtrow{white-space:nowrap;padding:0 22px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--dim)}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;color:var(--dim);white-space:nowrap}
+#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}#status.warn{color:var(--warn)}
+#rec{display:none;background:var(--bad);color:#fff;border-color:var(--bad)}#rec.on{display:inline-block}
+.sp{flex:1}
+#panel{position:fixed;z-index:3;left:0;right:0;bottom:0;max-height:58vh;overflow:auto;background:var(--panel);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);border-radius:18px 18px 0 0;
+  padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);transition:transform .25s}
+#panel.min{transform:translateY(calc(100% - 132px - env(safe-area-inset-bottom)))}
+#grab{display:block;margin:0 auto 6px;width:100%;height:22px;border:0;background:none;cursor:pointer}
+#grab::before{content:"";display:block;margin:auto;width:44px;height:5px;border-radius:5px;background:#ffffff40}
+@media(min-width:900px){#panel{left:auto;top:0;width:370px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);
+  padding-top:calc(env(safe-area-inset-top) + 14px)}#panel.min{transform:none}#grab{display:none}.top{right:370px}}
+.ctrls{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ic{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#0b1020;color:#fff;font:inherit;font-size:12px;display:grid;place-items:center;cursor:pointer}
+.ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#shot{width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:none;padding:5px;cursor:pointer}
+#shot i{display:block;width:100%;height:100%;border-radius:50%;background:var(--bad);transition:all .2s}
+#shot.on i{border-radius:7px;transform:scale(.5)}
+#check{flex:1;min-height:46px;border-radius:99px;border:0;background:var(--acc);color:#04121d;font:700 15px/1 inherit;cursor:pointer;padding:0 14px}
+h3{margin:14px 0 8px;font-size:13px;font-weight:600;color:var(--dim)}
+.rows{display:grid;gap:6px}
+.m{display:grid;grid-template-columns:7.2em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.m .bar{height:6px;border-radius:6px;background:#1b2338;position:relative;overflow:hidden}
+.m .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ok)}
+.m b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.m b.ok{color:var(--ok)}.m b.warn{color:var(--warn)}.m b.bad{color:var(--bad)}.m b.na{color:var(--dim);font-weight:400}
+.risk{margin-top:8px;padding:10px 12px;border-radius:12px;background:#0b1020;border:1px solid var(--line);font-size:14px}
+.risk strong{font-size:16px}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:38px;font:inherit;font-size:13px;color:var(--fg);background:#0b1020;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--acc);color:#04121d;border-color:var(--acc);font-weight:700}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:9px;font-size:14px}
+.row input[type=range]{flex:1;max-width:55%;accent-color:var(--acc)}
+label.ck{display:flex;gap:8px;align-items:center;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.small{font-size:12px;color:var(--dim);margin:10px 0 0}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#gate,#sheet{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#000;text-align:center;z-index:5}
-#gate h1{font-size:34px;line-height:1.05;margin:0 0 10px;font-weight:700}
-#gate p{color:var(--dim);max-width:30em;margin:0 auto 22px}
-.big{min-height:52px;padding:0 28px;border-radius:99px;border:0;background:#fff;color:#000;font:600 17px/1 inherit}
-#msg{color:#ffb4ae;margin-top:16px;font-size:14px;max-width:30em}
-#sheet{display:none;background:#000e;align-content:center;gap:14px}
-#sheet video,#sheet img{display:block;max-width:92vw;max-height:62vh;border-radius:14px;background:#111}
-#sheet .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.ghost{min-height:48px;padding:0 22px;border-radius:99px;border:1px solid #fff5;background:transparent;color:#fff;font:inherit}
-#hint{font-size:13px;color:var(--dim);max-width:26em}
-@media (prefers-reduced-motion:reduce){#shot i{transition:none}}
+#intro,#sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg)}
+#intro h1{font-size:34px;line-height:1.08;margin:0 0 10px}
+#intro p{color:var(--dim);max-width:32em;margin:0 auto 18px}
+.big{min-height:52px;padding:0 26px;border-radius:99px;border:0;background:var(--acc);color:#04121d;font:700 17px/1 inherit;cursor:pointer;margin:4px}
+.ghost{min-height:48px;padding:0 20px;border-radius:99px;border:1px solid #ffffff44;background:none;color:#fff;font:inherit;cursor:pointer;margin:4px}
+#msg{color:#ffb4ae;margin-top:14px;font-size:14px}
+#sheet{display:none;background:#05080fee;align-content:center;gap:12px}
+#sheet img,#sheet video{max-width:92vw;max-height:60vh;border-radius:14px;display:block;margin:auto}
+#count{position:fixed;inset:0;z-index:4;display:none;place-items:center;font:800 120px/1 inherit;color:#fff;text-shadow:0 0 30px #7fd1ff;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#panel,#shot i{transition:none}}
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="cv"></canvas></div>
+<canvas id="cv"></canvas>
 <video id="vid" playsinline muted autoplay></video>
+<div id="count"></div>
 
 <div class="top">
-  <span class="pill" id="name">原画</span>
+  <span class="pill" id="status">准备中</span>
   <span class="pill" id="rec">● 00:00</span>
+  <span class="sp"></span>
   <span class="pill" id="fps">-- fps</span>
 </div>
 
-<div class="bottom">
-  <div id="fx"></div>
-  <div class="amtrow"><span>强度</span><input id="amt" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="强度"></div>
-  <div class="row">
-    <div class="side">
-      <button class="ic" id="snap" aria-label="拍照"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-2.5h3L15 7"/></svg></button>
-    </div>
-    <button id="shot" aria-label="开始录像"><i></i></button>
-    <div class="side r">
-      <button class="ic" id="mic" aria-label="录音开关">声音</button>
-      <button class="ic" id="flip" aria-label="切换前后摄像头"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg></button>
-    </div>
+<div id="panel" class="min">
+  <button id="grab" aria-label="展开或收起检查单"></button>
+  <div class="ctrls">
+    <button class="ic" id="snap" aria-label="拍照"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-2.5h3L15 7"/></svg></button>
+    <button id="shot" aria-label="录像"><i></i></button>
+    <button id="check">体态检测</button>
+    <button class="ic" id="flip" aria-label="切换前后摄像头"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg></button>
   </div>
+  <div id="view" class="pill" style="display:inline-block">视角：等待全身入镜</div>
+  <h3>实时体态读数</h3>
+  <div class="rows" id="metrics"></div>
+  <div class="risk" id="risk">站直，全身入镜后开始读数。</div>
+
+  <h3>显示</h3>
+  <div class="seg" id="style"><button data-v="xray">X 光</button><button data-v="solid">实体骨骼</button></div>
+  <div class="row"><span>拍摄朝向</span><div class="seg" id="facingSeg" style="flex:1;max-width:60%"><button data-v="front">正面</button><button data-v="back">背面</button></div></div>
+  <div class="row"><label for="real">真人透出</label><input id="real" type="range" min="0" max="1" step="0.01"></div>
+  <div class="row"><label for="bright">骨骼亮度</label><input id="bright" type="range" min="0.4" max="2" step="0.01"></div>
+  <div class="row"><label class="ck"><input type="checkbox" id="labels">显示骨骼名称</label><label class="ck"><input type="checkbox" id="guides">显示测量线</label></div>
+  <p class="small">读数由摄像头估计，只能提示体态倾向，不是诊断。脊柱侧弯要由医生做前屈试验和 X 光片（Cobb 角）确认。画面只在本机处理，不上传。</p>
+  <p class="small">背面拍更适合看高低肩、骨盆和脊柱侧弯；侧面拍看头前伸和圆肩。人离镜头 2 到 3 米，头到脚都在画面里。</p>
 </div>
 
-<div id="gate">
+<div id="intro">
   <div>
-    <h1>实时镜头</h1>
-    <p>用手机摄像头拍，滤镜在手机上实时算出来，画面不上传。左右滑动或点下面的名字换效果，红键录像，左边拍照。</p>
-    <button class="big" id="start">打开摄像头</button>
+    <h1>全身透视体态镜</h1>
+    <p>摄像头对着全身，实时看到颅骨、脊柱、肋骨、骨盆和四肢骨骼叠在身上，同时读出高低肩、骨盆倾斜、脊柱侧弯倾向、大腿长度和 X/O 型腿。</p>
+    <button class="big" id="startBack">用后置摄像头（拍别人）</button>
+    <button class="ghost" id="startFront">用前置摄像头（拍自己）</button>
     <div id="msg"></div>
+    <p class="small"><a href="#demo" id="demoLink" style="color:var(--acc)">没有摄像头？看演示</a></p>
   </div>
 </div>
 
 <div id="sheet">
   <div id="media"></div>
-  <div class="acts">
-    <button class="big" id="save">保存 / 分享</button>
-    <button class="ghost" id="close">继续拍</button>
-  </div>
-  <div id="hint">iPhone：点“保存 / 分享”，再选“存储视频”或“存储图像”。若没有弹出，长按画面保存。</div>
+  <div><button class="big" id="save">保存 / 分享</button><button class="ghost" id="close">继续</button></div>
+  <p class="small" id="hint">iPhone：点“保存 / 分享”，再选“存储视频”或“存储图像”。</p>
 </div>
 
 <script>
 {
-const FX = [
-  ['原画',0],['X光',1],['热成像',2],['霓虹线',3],['漫画',4],
-  ['像素',5],['万花筒',6],['故障',7],['素描',8],['液态',9],['ASCII',10]
-];
 const $ = id => document.getElementById(id);
-const cv = $('cv'), vid = $('vid');
-const gl = cv.getContext('webgl', {preserveDrawingBuffer:true, antialias:false});
-let mode = 0, facing = 'user', stream = null, useMic = false, t0 = performance.now();
+const cv = $('cv'), vid = $('vid'); let ctx = cv.getContext('2d');
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1100);
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/' +
+  (MOBILE ? 'pose_landmarker_lite/float16/1/pose_landmarker_lite.task' : 'pose_landmarker_full/float16/1/pose_landmarker_full.task');
+const DEMO = location.hash === '#demo';
 
-$('fx').innerHTML = FX.map(([n,m],i)=>`<button data-i="${i}">${n}</button>`).join('');
-function setFx(i){
-  i = (i + FX.length) % FX.length; mode = i;
-  [...$('fx').children].forEach((b,j)=>b.classList.toggle('on', j===i));
-  $('fx').children[i].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
-  $('name').textContent = FX[i][0];
-  try{localStorage.setItem('fx', i)}catch(e){}
+// ---------- settings ----------
+const S = {style:'xray', real:.3, bright:1, labels:true, guides:true, shoot:'front'};
+try{Object.assign(S, JSON.parse(localStorage.getItem('xbody')||'{}'))}catch(e){}
+const save = () => {try{localStorage.setItem('xbody', JSON.stringify(S))}catch(e){}};
+function sync(){
+  for(const b of $('style').children) b.classList.toggle('on', b.dataset.v===S.style);
+  for(const b of $('facingSeg').children) b.classList.toggle('on', b.dataset.v===S.shoot);
+  $('real').value=S.real; $('bright').value=S.bright; $('labels').checked=S.labels; $('guides').checked=S.guides;
 }
-$('fx').addEventListener('click', e=>{const b=e.target.closest('button'); if(b) setFx(+b.dataset.i)});
+for(const b of $('style').children) b.onclick=()=>{S.style=b.dataset.v;save();sync()};
+for(const b of $('facingSeg').children) b.onclick=()=>{S.shoot=b.dataset.v;save();sync();EMA={}};
+$('real').oninput=e=>{S.real=+e.target.value;save()};
+$('bright').oninput=e=>{S.bright=+e.target.value;save()};
+$('labels').onchange=e=>{S.labels=e.target.checked;save()};
+$('guides').onchange=e=>{S.guides=e.target.checked;save()};
+$('grab').onclick=()=>$('panel').classList.toggle('min');
+sync();
+function status(t,c){$('status').textContent=t;$('status').className='pill '+(c||'')}
 
-const VS = `attribute vec2 p;varying vec2 uv;uniform float mir;
-void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);if(mir>.5)uv.x=1.-uv.x;gl_Position=vec4(p,0,1);}`;
-const FS = `precision mediump float;varying vec2 uv;uniform sampler2D tex;uniform vec2 res;
-uniform float t,amt;uniform int mode;
-vec3 S(vec2 u){return texture2D(tex,clamp(u,0.,1.)).rgb;}
-float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
-float edge(vec2 u){vec2 e=1.5/res;
- float a=L(S(u+vec2(-e.x,-e.y))),b=L(S(u+vec2(0,-e.y))),c=L(S(u+vec2(e.x,-e.y)));
- float d=L(S(u+vec2(-e.x,0))),f=L(S(u+vec2(e.x,0)));
- float g=L(S(u+vec2(-e.x,e.y))),h=L(S(u+vec2(0,e.y))),i=L(S(u+vec2(e.x,e.y)));
- float gx=-a-2.*d-g+c+2.*f+i,gy=-a-2.*b-c+g+2.*h+i;return sqrt(gx*gx+gy*gy);}
-vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}
-float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){
- vec2 u=uv;vec3 o=S(u);vec3 c=o;
- if(mode==1){float e=edge(u);float l=1.-L(o);
-  c=vec3(.55,.8,1.)*(pow(l,2.2)*.75+e*2.2);c+=vec3(.2,.5,.9)*e*e;}
- else if(mode==2){float l=L(o);l=smoothstep(.05,.95,l);
-  c=mix(vec3(0,0,.25),vec3(.5,0,.6),smoothstep(0.,.25,l));c=mix(c,vec3(1,.1,0),smoothstep(.25,.55,l));
-  c=mix(c,vec3(1,.85,0),smoothstep(.55,.8,l));c=mix(c,vec3(1),smoothstep(.85,1.,l));}
- else if(mode==3){float e=smoothstep(.15,.6,edge(u));c=hue(fract(u.y*.6+t*.15))*e*1.6+o*.08;}
- else if(mode==4){vec3 q=floor(o*4.+.5)/4.;float e=smoothstep(.25,.5,edge(u));
-  vec2 g=fract(u*res/7.)-.5;float dot_=step(length(g),.5*(1.-L(o)));
-  c=mix(q,q*.75,dot_*.6);c=mix(c,vec3(0),e);}
- else if(mode==5){float n=mix(160.,28.,amt);vec2 cell=vec2(n,n*res.y/res.x);vec2 q=(floor(u*cell)+.5)/cell;
-  vec3 s=S(q);c=floor(s*5.+.5)/5.;vec2 f=fract(u*cell);c*=.85+.15*step(.08,min(f.x,f.y));}
- else if(mode==6){vec2 p=u-.5;p.x*=res.x/res.y;float r=length(p),a=atan(p.y,p.x)+t*.2;
-  float k=6.2831853/8.;a=mod(a,k);a=abs(a-k*.5);p=r*vec2(cos(a),sin(a));p.x*=res.y/res.x;c=S(p+.5);}
- else if(mode==7){float b=floor(u.y*24.+floor(t*12.));float j=(rnd(vec2(b,floor(t*10.)))-.5)*.08*step(.7,rnd(vec2(b*.3,floor(t*6.))));
-  vec2 w=u+vec2(j,0);float s=.012*amt+.004;c=vec3(S(w+vec2(s,0)).r,S(w).g,S(w-vec2(s,0)).b);
-  c*=.88+.12*sin(u.y*res.y*1.5);c+=(rnd(u+t)-.5)*.08;}
- else if(mode==8){float e=edge(u);float l=L(o);
-  float hatch=step(.5,fract((u.x+u.y)*res.y/6.))*step(l,.45)+step(.5,fract((u.x-u.y)*res.y/6.))*step(l,.25);
-  float ink=clamp(e*2.5+hatch*.35,0.,1.);c=mix(vec3(.97,.95,.9),vec3(.12,.12,.16),ink);}
- else if(mode==9){vec2 w=u;w.x+=sin(u.y*14.+t*2.)*.012*(amt+.2);w.y+=cos(u.x*12.+t*1.6)*.012*(amt+.2);
-  c=S(w);c=mix(c,c*vec3(.8,1.,1.15),.4);}
- else if(mode==10){vec2 cell=vec2(res.x/8.,res.y/12.);vec2 id=floor(u*cell),f=fract(u*cell);
-  float l=L(S((id+.5)/cell));float lv=floor(l*5.);vec2 g=f-.5;float m=0.;
-  if(lv>=1.)m=step(length(g),.12);if(lv>=2.)m=max(m,step(abs(g.y),.07)*step(abs(g.x),.32));
-  if(lv>=3.)m=max(m,step(abs(g.x),.07)*step(abs(g.y),.36));if(lv>=4.)m=max(m,step(abs(abs(g.x)-abs(g.y)),.07)*step(length(g),.42));
-  c=vec3(.25,1.,.45)*m*(.5+l);}
- if(mode!=0&&mode!=5&&mode!=7&&mode!=9)c=mix(o,c,amt*.6+.4);
- gl_FragColor=vec4(c,1);}`;
+// ---------- geometry helpers ----------
+const V=(x,y)=>({x,y}), add=(a,b)=>V(a.x+b.x,a.y+b.y), sub=(a,b)=>V(a.x-b.x,a.y-b.y), mul=(a,k)=>V(a.x*k,a.y*k);
+const len=a=>Math.hypot(a.x,a.y), nrm=a=>{const l=len(a)||1;return V(a.x/l,a.y/l)}, perp=a=>V(-a.y,a.x);
+const mid=(a,b)=>mul(add(a,b),.5), lerp=(a,b,t)=>add(a,mul(sub(b,a),t));
+const deg=r=>r*180/Math.PI;
 
-function sh(type, src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
-const pg = gl.createProgram();
-gl.attachShader(pg, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, FS));
-gl.linkProgram(pg); gl.useProgram(pg);
-gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
-const pl = gl.getAttribLocation(pg,'p'); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl,2,gl.FLOAT,false,0,0);
-const U = n => gl.getUniformLocation(pg,n);
-const uRes=U('res'),uT=U('t'),uAmt=U('amt'),uMode=U('mode'),uMir=U('mir');
-const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-
-let frames=0, lastF=performance.now();
-function draw(){
-  if(vid.readyState >= 2 && vid.videoWidth){
-    const vw=vid.videoWidth, vh=vid.videoHeight, k=Math.min(1, 1280/Math.max(vw,vh));
-    const w=Math.round(vw*k), h=Math.round(vh*k);
-    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,vid);
-    gl.uniform2f(uRes,w,h); gl.uniform1f(uT,(performance.now()-t0)/1000);
-    gl.uniform1f(uAmt,+$('amt').value); gl.uniform1i(uMode,FX[mode][1]); gl.uniform1f(uMir, facing==='user'?1:0);
-    gl.drawArrays(gl.TRIANGLE_STRIP,0,4); frames++;
-  }
-  const now=performance.now(); if(now-lastF>1000){$('fps').textContent=Math.round(frames*1000/(now-lastF))+' fps';frames=0;lastF=now;}
-  requestAnimationFrame(draw);
+// ---------- camera ----------
+let facing='environment', stream=null, landmarker=null, lastTs=-1, LM=null, vis=null;
+async function loadModel(){
+  if(landmarker||DEMO) return;
+  status('正在加载人体识别模型…');
+  const vision = await import(MP + '/vision_bundle.mjs');
+  const files = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
+  const mk = d => vision.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1,
+    minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+  try{landmarker = await mk('GPU')}catch(e){landmarker = await mk('CPU')}
 }
-
-async function startCam(){
-  $('msg').textContent='';
-  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
-    $('msg').textContent='这个地址不是 HTTPS，手机浏览器不允许打开摄像头。请用 https:// 开头的链接打开。';return;}
-  if(stream) stream.getTracks().forEach(tr=>tr.stop());
+async function start(f){
+  facing=f; $('msg').textContent='';
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('msg').textContent='需要用 https 网址打开才能用摄像头。';return}
+  if(stream) stream.getTracks().forEach(t=>t.stop());
   try{
-    stream = await navigator.mediaDevices.getUserMedia({audio:useMic,
-      video:{facingMode:facing,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});
-    vid.srcObject = stream; await vid.play().catch(()=>{});
-    $('gate').style.display='none';
+    stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}}});
+    vid.srcObject=stream; await vid.play().catch(()=>{});
+    $('intro').style.display='none';
+    S.shoot = facing==='user' ? 'front' : S.shoot; save(); sync();
+    await loadModel();
+    status('站远一点，让头到脚都入镜','warn');
   }catch(e){
-    $('msg').textContent = e.name==='NotAllowedError' ? '摄像头权限被拒绝。请在浏览器设置里允许本网站使用摄像头，然后刷新。' : '打不开摄像头：'+e.message;
-    $('gate').style.display='grid';
+    $('msg').textContent = e.name==='NotAllowedError' ? '摄像头权限被拒绝，请在浏览器设置里允许后刷新。' : '打不开摄像头或模型：'+e.message;
+    $('intro').style.display='grid';
   }
 }
-$('start').onclick = startCam;
-$('flip').onclick = ()=>{ if(rec) return; facing = facing==='user'?'environment':'user'; startCam(); };
-$('mic').onclick = ()=>{ if(rec) return; useMic=!useMic; $('mic').style.background=useMic?'#fff':''; $('mic').style.color=useMic?'#000':'#fff'; startCam(); };
+$('startBack').onclick=()=>start('environment');
+$('startFront').onclick=()=>start('user');
+$('flip').onclick=()=>{if(!rec&&!DEMO) start(facing==='user'?'environment':'user')};
+$('demoLink').onclick=()=>setTimeout(()=>location.reload(),0);
 
-// 滑动换效果
-let sx=null;
-$('stage').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
-$('stage').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)setFx(mode+(dx<0?1:-1));sx=null});
-addEventListener('keydown',e=>{if(e.key==='ArrowRight')setFx(mode+1);if(e.key==='ArrowLeft')setFx(mode-1)});
+// ---------- demo pose (no camera) ----------
+function demoPose(t){
+  const sw=Math.sin(t*1.1)*.012, P=[];
+  const set=(i,x,y)=>P[i]={x:.5+(x-.5)*1.9+sw,y:.06+y*.86,visibility:1};
+  // a person facing camera; image x grows to the right; person's left side is image right
+  set(0,.5,.16); set(2,.515,.145); set(5,.485,.145); set(7,.535,.155); set(8,.465,.155); set(9,.51,.19); set(10,.49,.19);
+  set(11,.585,.27); set(12,.415,.285); // left shoulder higher
+  set(13,.62,.4); set(14,.385,.41); set(15,.635,.52); set(16,.37,.53);
+  set(17,.645,.555); set(18,.36,.565); set(19,.64,.565); set(20,.365,.575); set(21,.625,.55); set(22,.38,.56);
+  set(23,.555,.53); set(24,.455,.525);
+  set(25,.545+Math.sin(t)*.004,.7); set(26,.47,.7); set(27,.555,.88); set(28,.455,.885);
+  set(29,.555,.905); set(30,.452,.91); set(31,.565,.92); set(32,.44,.925);
+  for(const i of [1,3,4,6]) P[i]=P[0];
+  return P;
+}
 
-// 录像
-let rec=null, chunks=[], recStart=0, recTimer=null, lastBlob=null, lastName='';
-function pickType(){for(const m of ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'])
-  if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return '';}
-$('shot').onclick = ()=>{
-  if(rec){rec.stop();return;}
-  if(!window.MediaRecorder||!cv.captureStream){alert0('这个浏览器不支持录像，可以先用拍照。');return;}
-  const s = cv.captureStream(30);
-  if(useMic&&stream) stream.getAudioTracks().forEach(tr=>s.addTrack(tr));
+// ---------- mapping video -> screen ----------
+let W=0,H=0,DPR=1, fit={k:1,ox:0,oy:0,vw:1,vh:1};
+let bc=document.createElement('canvas'),bx=bc.getContext('2d'),gc=document.createElement('canvas'),gx=gc.getContext('2d');
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=W*DPR;bc.height=H*DPR;gc.width=Math.ceil(W/6);gc.height=Math.ceil(H/6)}
+function area(){return innerWidth>=900?{w:W-370,h:H,y:0}:{w:W,h:H-120,y:0}}
+function fitTo(vw,vh){const a=area(),k=Math.min(a.w/vw,a.h/vh);return {vw,vh,k,ox:(a.w-vw*k)/2,oy:a.y+(a.h-vh*k)/2}}
+addEventListener('resize',resize); resize();
+const mirror=()=>facing==='user'&&!DEMO;
+function toScr(p){
+  let x=p.x*fit.vw, y=p.y*fit.vh; if(mirror()) x=fit.vw-x;
+  return V(fit.ox+x*fit.k, fit.oy+y*fit.k);
+}
+
+// ---------- bone drawing ----------
+let BONE, FILL, LW;
+function styleSet(u){
+  const b=S.bright;
+  if(S.style==='xray'){BONE=`rgba(200,235,255,${Math.min(1,.85*b)})`;FILL=`rgba(170,215,255,${.16*b})`;}
+  else{BONE=`rgba(120,108,88,${Math.min(1,.9*b)})`;FILL=`rgba(236,228,206,${Math.min(1,.92*b)})`;}
+  LW=Math.max(1,u*.012);
+}
+function shape(fn){ctx.beginPath();fn();ctx.fillStyle=FILL;ctx.fill();ctx.strokeStyle=BONE;ctx.lineWidth=LW;ctx.stroke()}
+function longBone(a,b,w){
+  const d=nrm(sub(b,a)), n=perp(d), r=w*.5;
+  shape(()=>{
+    const a1=add(a,mul(d,r*.6)), b1=sub(b,mul(d,r*.6)), hw=w*.28;
+    ctx.moveTo(a1.x+n.x*hw,a1.y+n.y*hw);
+    ctx.quadraticCurveTo(mid(a1,b1).x+n.x*hw*.75,mid(a1,b1).y+n.y*hw*.75,b1.x+n.x*hw,b1.y+n.y*hw);
+    ctx.lineTo(b1.x-n.x*hw,b1.y-n.y*hw);
+    ctx.quadraticCurveTo(mid(a1,b1).x-n.x*hw*.75,mid(a1,b1).y-n.y*hw*.75,a1.x-n.x*hw,a1.y-n.y*hw);ctx.closePath();
+    for(const [c,s] of [[a,1],[b,-1]]) for(const k of [-1,1]){const q=add(add(c,mul(n,k*r*.42)),mul(d,s*r*.2));ctx.moveTo(q.x+r*.55,q.y);ctx.arc(q.x,q.y,r*.55,0,7)}
+  });
+}
+function ell(c,rx,ry,rot,fillIt=true){ctx.beginPath();ctx.ellipse(c.x,c.y,Math.max(1,rx),Math.max(1,ry),rot,0,7);if(fillIt){ctx.fillStyle=FILL;ctx.fill()}ctx.strokeStyle=BONE;ctx.lineWidth=LW;ctx.stroke()}
+function flesh(a,b,w){ctx.strokeStyle=S.style==='xray'?'rgba(90,150,230,.10)':'rgba(255,200,170,.07)';ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+
+const LABELS=[];
+function label(p,t,side){LABELS.push({p,t,side})}
+
+function drawSkeleton(P, A){
+  const {u, up, sh, hp, T, spine} = A;
+  styleSet(u);
+  ctx.save();
+  
+  // soft tissue silhouette
+  const fw=u*.34;
+  for(const [a,b,w] of [[11,13,.55],[13,15,.45],[12,14,.55],[14,16,.45],[23,25,.95],[25,27,.6],[24,26,.95],[26,28,.6]]) if(ok(a)&&ok(b)) flesh(P[a],P[b],fw*w);
+  flesh(sh,hp,u*1.05);
+  // --- skull ---
+  const eL=P[7],eR=P[8], eM=mid(eL,eR), ed=Math.max(len(sub(eL,eR)),u*.42), ang=Math.atan2(eL.y-eR.y,eL.x-eR.x);
+  const hUp=nrm(add(up,mul(nrm(sub(P[0],eM)),0)));
+  const sc=add(eM,mul(hUp,ed*.35));
+  ell(sc,ed*.62,ed*.78,ang);
+  if(ok(2)&&ok(5)){for(const i of [2,5]) ell(add(P[i],mul(hUp,ed*.02)),ed*.13,ed*.11,ang,false)}
+  const nose=P[0];
+  shape(()=>{const a=add(nose,mul(hUp,ed*.1)),n=perp(hUp);ctx.moveTo(a.x,a.y);const l=add(sub(nose,mul(hUp,ed*.05)),mul(n,ed*.06)),r=sub(sub(nose,mul(hUp,ed*.05)),mul(n,ed*.06));ctx.lineTo(l.x,l.y);ctx.lineTo(r.x,r.y);ctx.closePath()});
+  const mM=ok(9)&&ok(10)?mid(P[9],P[10]):sub(nose,mul(hUp,ed*.2)), chin=sub(mM,mul(hUp,ed*.28));
+  const jL=add(eL,mul(hUp,-ed*.05)), jR=add(eR,mul(hUp,-ed*.05));
+  ctx.beginPath();ctx.moveTo(jL.x,jL.y);ctx.quadraticCurveTo(add(chin,mul(sub(eL,eR),.35)).x,add(chin,mul(sub(eL,eR),.35)).y,chin.x,chin.y);
+  ctx.quadraticCurveTo(add(chin,mul(sub(eR,eL),.35)).x,add(chin,mul(sub(eR,eL),.35)).y,jR.x,jR.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*1.8;ctx.stroke();
+  {const n=nrm(sub(eL,eR));for(let i=-4;i<=4;i++){const p=add(mM,mul(n,i*ed*.035));ctx.beginPath();ctx.rect(p.x-ed*.014,p.y-ed*.025,ed*.028,ed*.05);ctx.strokeStyle=BONE;ctx.lineWidth=LW*.7;ctx.stroke()}}
+  label(sc,'颅骨',1); label(chin,'下颌骨',-1);
+  // --- spine ---
+  spine.forEach((v,i)=>{const s=v.size; const n=perp(v.dir);
+    ctx.beginPath();ctx.ellipse(v.p.x,v.p.y,s*.95,s*.5,Math.atan2(n.y,n.x),0,7);ctx.fillStyle=FILL;ctx.fill();ctx.strokeStyle=BONE;ctx.lineWidth=LW;ctx.stroke();
+    if(i>=7&&i<24){for(const k of [-1,1]){const q=add(v.p,mul(n,k*s*1.15));ctx.beginPath();ctx.moveTo(v.p.x+n.x*k*s*.9,v.p.y+n.y*k*s*.9);ctx.lineTo(q.x,q.y);ctx.stroke()}}
+  });
+  label(spine[3].p,'颈椎',-1); label(spine[13].p,'胸椎',-1); label(spine[21].p,'腰椎',-1);
+  // --- ribs (from thoracic vertebrae T1..T12 = spine[7..18]) ---
+  for(let i=0;i<12;i++){
+    const v=spine[7+i], n=perp(v.dir), wid=u*(.22+.2*Math.sin(Math.min(1,(i+1)/8)*Math.PI/2)-(i>7?(i-7)*.035:0));
+    const drop=T*(.05+.012*i);
+    for(const k of [-1,1]){
+      const a=add(v.p,mul(n,k*u*.03)), c=add(add(v.p,mul(n,k*wid*1.12)),mul(v.dir,-T*.01)), e=add(add(v.p,mul(n,k*wid*.78)),mul(v.dir,-drop));
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,e.x,e.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*(i<10?2.2:1.6);ctx.stroke();
+    }
+  }
+  const st0=lerp(spine[7].p,spine[18].p,.04), st1=lerp(spine[7].p,spine[18].p,.55);
+  longBone(st0,st1,u*.07); label(lerp(spine[7].p,spine[18].p,.6),'肋骨',1); label(st1,'胸骨',1);
+  // --- clavicles & scapulae ---
+  for(const [s,k] of [[11,1],[12,-1]]){ if(!ok(s)) continue;
+    longBone(add(st0,mul(sub(P[s],st0),.08)),P[s],u*.07);
+    const n=nrm(sub(P[s],sh)); const a=add(P[s],mul(up,-T*.04)), b=add(add(sh,mul(n,u*.12)),mul(up,-T*.02)), c=add(add(sh,mul(n,u*.2)),mul(up,-T*.32));
+    ctx.save();ctx.globalAlpha=.45;shape(()=>{ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath()});ctx.restore();
+  }
+  label(mid(st0,P[11]),'锁骨',1);
+  // --- pelvis ---
+  const hL=P[23],hR=P[24], hn=nrm(sub(hL,hR)), hw=len(sub(hL,hR));
+  for(const [h,k] of [[hL,1],[hR,-1]]){
+    const c=add(add(h,mul(up,T*.13)),mul(hn,k*hw*.12));
+    ell(c,hw*.42,T*.14,Math.atan2(hn.y,hn.x)+k*.35);
+    ell(add(h,mul(up,-T*.06)),hw*.14,T*.06,0,false);
+    ell(h,u*.06,u*.06,0);
+  }
+  const sac=spine[spine.length-1];
+  shape(()=>{const n=perp(up),a=add(sac.p,mul(n,hw*.2)),b=sub(sac.p,mul(n,hw*.2)),c=sub(sac.p,mul(up,T*.17));ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath()});
+  {const a=add(hL,mul(up,-T*.12)),b=add(hR,mul(up,-T*.12)),c=add(mid(a,b),mul(up,-T*.05));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,b.x,b.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*2.2;ctx.stroke()}
+  label(add(hR,mul(up,T*.18)),'骨盆',-1); label(sac.p,'骶骨',1);
+  // --- limbs ---
+  const bone=(a,b,w,t,side)=>{if(ok(a)&&ok(b)){longBone(P[a],P[b],u*w); if(t) label(lerp(P[a],P[b],.45),t,side)}};
+  bone(11,13,.13,'肱骨',1); bone(12,14,.13,'',0);
+  for(const [e,w] of [[13,15],[14,16]]) if(ok(e)&&ok(w)){const n=perp(nrm(sub(P[w],P[e])));for(const k of [-1,1]) longBone(add(P[e],mul(n,k*u*.025)),add(P[w],mul(n,k*u*.03)),u*.06)}
+  if(ok(13)&&ok(15)) label(lerp(P[13],P[15],.5),'尺骨 / 桡骨',1);
+  bone(23,25,.2,'股骨',1); bone(24,26,.2,'股骨',-1);
+  for(const k of [25,26]) if(ok(k)) ell(add(P[k],mul(up,T*.01)),u*.065,u*.075,0);
+  if(ok(25)) label(P[25],'髌骨',1);
+  for(const [k,a] of [[25,27],[26,28]]) if(ok(k)&&ok(a)){const n=perp(nrm(sub(P[a],P[k])));longBone(P[k],P[a],u*.15);longBone(add(P[k],mul(n,u*.08*(k===25?1:-1))),add(P[a],mul(n,u*.06*(k===25?1:-1))),u*.05)}
+  if(ok(27)) label(lerp(P[25],P[27],.5),'胫骨 / 腓骨',1);
+  // hands & feet
+  for(const [w,ps] of [[15,[17,19,21]],[16,[18,20,22]]]) if(ok(w)) for(const f of ps){ if(!P[f]) continue;
+    const d=sub(P[f],P[w]); longBone(P[w],add(P[w],mul(d,.9)),u*.035); longBone(add(P[w],mul(d,1)),add(P[w],mul(d,1.6)),u*.025)}
+  for(const [a,h,t] of [[27,29,31],[28,30,32]]) if(ok(a)&&ok(t)){
+    longBone(P[a],P[h]||P[a],u*.09); const n=perp(nrm(sub(P[t],P[h]||P[a])));
+    for(let k=-2;k<=2;k++) longBone(add(P[a],mul(n,k*u*.022)),add(P[t],mul(n,k*u*.035)),u*.03)}
+  ctx.restore();
+}
+
+// ---------- spine model + posture analysis ----------
+const VISOK=.45;
+let P=null;
+const ok=i=>P&&P[i]&&(P[i].visibility??1)>VISOK;
+let EMA={};
+const ema=(k,v,a=.15)=>{if(v==null||!isFinite(v)) return EMA[k]=null; EMA[k]=EMA[k]==null?v:EMA[k]+(v-EMA[k])*a; return EMA[k]};
+
+function analyze(P){
+  const need=[11,12,23,24].every(ok);
+  if(!need) return null;
+  const sh=mid(P[11],P[12]), hp=mid(P[23],P[24]), T=len(sub(sh,hp));
+  const up=nrm(sub(sh,hp)), shW=len(sub(P[11],P[12])), hipW=len(sub(P[23],P[24]));
+  const u=Math.max(shW, T*.62);
+  const ratio=shW/T;
+  const view = ratio>.45 ? 'front' : ratio<.25 ? 'side' : 'turn';
+  // tilts in screen space (y down). Positive = person's left side higher (landmark 11/23 is left).
+  const tilt=(L,R)=>{let a=deg(Math.atan2(R.y-L.y, Math.abs(L.x-R.x)));return a}; // >0: left higher
+  let shoulder=tilt(P[11],P[12]), pelvis=tilt(P[23],P[24]);
+  const headT=ok(7)&&ok(8)?tilt(P[7],P[8]):null;
+  // lateral trunk shift (shoulder centre vs pelvis centre, perpendicular to vertical), % of shoulder width
+  const shift=(sh.x-hp.x)/shW*100;
+  const lean=deg(Math.atan2(sh.x-hp.x, hp.y-sh.y));
+  // estimated lateral curve amplitude: shoulder line and pelvis line not parallel + trunk shift
+  const curve = (shoulder - pelvis) * .5 + shift * .25;
+  // legs
+  const thigh=(h,k)=>ok(h)&&ok(k)?len(sub(P[h],P[k])):null;
+  const tL=thigh(23,25), tR=thigh(24,26), sL=thigh(25,27), sR=thigh(26,28);
+  const thighDiff = tL&&tR ? (tL-tR)/((tL+tR)/2)*100 : null;
+  const shinDiff = sL&&sR ? (sL-sR)/((sL+sR)/2)*100 : null;
+  // knee alignment: signed distance of knee from hip-ankle line, toward body midline = valgus (X)
+  const knee=(h,k,a)=>{ if(!(ok(h)&&ok(k)&&ok(a))) return null;
+    const d=nrm(sub(P[a],P[h])), v=sub(P[k],P[h]); const off=v.x*d.y-v.y*d.x; // cross
+    const mx=hp.x; const toward = Math.sign(mx-P[k].x)===Math.sign(-off*(1)) ? 1 : -1;
+    const lineX = P[h].x + (P[a].x-P[h].x)*((P[k].y-P[h].y)/((P[a].y-P[h].y)||1));
+    const inward = (Math.abs(P[k].x-mx) < Math.abs(lineX-mx)) ? 1 : -1;
+    const ang = deg(Math.acos(Math.max(-1,Math.min(1,(()=>{const a1=nrm(sub(P[h],P[k])),b1=nrm(sub(P[a],P[k]));return a1.x*b1.x+a1.y*b1.y})()))));
+    return inward*(180-ang); };
+  const kneeL=knee(23,25,27), kneeR=knee(24,26,28);
+  // side view: head forward = angle of ear->shoulder from vertical
+  let headFwd=null, roundSh=null;
+  if(view==='side'){
+    const s = (P[11].visibility??1) >= (P[12].visibility??1) ? 11 : 12, e = s===11?7:8, h=s===11?23:24;
+    if(ok(e)) headFwd = Math.abs(deg(Math.atan2(P[e].x-P[s].x, P[s].y-P[e].y)));
+    if(ok(h)) roundSh = Math.abs(deg(Math.atan2(P[s].x-P[h].x, P[h].y-P[s].y)));
+  }
+  // spine points: C1..C7 (7), T1..T12 (12), L1..L5 (5), sacrum (1)
+  const eM = ok(7)&&ok(8) ? mid(P[7],P[8]) : add(sh,mul(up,T*.35));
+  const skullBase = lerp(eM, sh, .2), c7 = add(sh, mul(up, T*.06)), l5 = add(hp, mul(up, T*.12)), sacrum = add(hp, mul(up,-T*.02));
+  const cAmp = Math.max(-1,Math.min(1,(EMA.curve??curve)/12)) * u * .18;
+  const n0 = perp(up);
+  const spine=[];
+  for(let i=0;i<7;i++){const t=i/7;spine.push({p:lerp(skullBase,c7,t+1/14),size:u*(.045+.012*t)})}
+  for(let i=0;i<17;i++){const t=(i+.5)/17;const base=lerp(c7,l5,t);const s=Math.sin(t*Math.PI);
+    spine.push({p:add(base,mul(n0,cAmp*s)),size:u*(.06+.05*t)})}
+  spine.push({p:sacrum,size:u*.12});
+  for(let i=0;i<spine.length;i++){const a=spine[Math.max(0,i-1)].p,b=spine[Math.min(spine.length-1,i+1)].p;spine[i].dir=nrm(sub(a,b))}
+  return {u,up,sh,hp,T,spine,view,shoulder,pelvis,headT,shift,lean,curve,thighDiff,shinDiff,kneeL,kneeR,headFwd,roundSh,
+    full:[25,26,27,28].every(ok)};
+}
+
+// thresholds: [mild, notable]
+const MET=[
+  {k:'shoulder',n:'高低肩',u:'°',t:[2,4],fmt:v=>`${Math.abs(v).toFixed(1)}° ${side(v,'肩高')}`,view:'front'},
+  {k:'pelvis',n:'骨盆倾斜',u:'°',t:[2,4],fmt:v=>`${Math.abs(v).toFixed(1)}° ${side(v,'髋高')}`,view:'front'},
+  {k:'headT',n:'头部侧倾',u:'°',t:[3,6],fmt:v=>`${Math.abs(v).toFixed(1)}°`,view:'front'},
+  {k:'shift',n:'躯干侧移',u:'%',t:[4,8],fmt:v=>`${Math.abs(v).toFixed(1)}% ${v===0?'':(sideName(v>0)+'移')}`,view:'front'},
+  {k:'curve',n:'脊柱侧弯倾向',u:'',t:[3,6],fmt:v=>`${Math.abs(v).toFixed(1)} 分`,view:'front'},
+  {k:'thighDiff',n:'大腿长度差',u:'%',t:[3,6],fmt:v=>`${Math.abs(v).toFixed(1)}% ${v===0?'':sideName(v>0)+'长'}`,view:'front'},
+  {k:'shinDiff',n:'小腿长度差',u:'%',t:[3,6],fmt:v=>`${Math.abs(v).toFixed(1)}% ${v===0?'':sideName(v>0)+'长'}`,view:'front'},
+  {k:'kneeL',n:'左膝对线',u:'°',t:[5,10],fmt:knee,view:'front'},
+  {k:'kneeR',n:'右膝对线',u:'°',t:[5,10],fmt:knee,view:'front'},
+  {k:'headFwd',n:'头前伸',u:'°',t:[12,20],fmt:v=>`${v.toFixed(0)}°`,view:'side'},
+  {k:'roundSh',n:'躯干前倾',u:'°',t:[5,10],fmt:v=>`${v.toFixed(0)}°`,view:'side'},
+];
+function sideName(left){ // left = landmark "left"; when filmed from behind, MediaPipe still calls it left as seen facing camera -> swap
+  const l = S.shoot==='back' ? !left : left; return l?'左':'右'}
+function side(v,w){return Math.abs(v)<.3?'':sideName(v>0)+w}
+function knee(v){return Math.abs(v)<1?'正直':`${Math.abs(v).toFixed(0)}° ${v>0?'内扣（X 型）':'外开（O 型）'}`}
+function level(m,v){const a=Math.abs(v);return a>=m.t[1]?'bad':a>=m.t[0]?'warn':'ok'}
+const LV={ok:'正常',warn:'轻度',bad:'偏高'};
+
+let lastPanel=0;
+function renderPanel(A,force){
+  const now=performance.now(); if(!force&&now-lastPanel<250) return; lastPanel=now;
+  if(!A){$('view').textContent='视角：没看到人';$('metrics').innerHTML='';$('risk').textContent='站到画面里，头到脚都入镜。';return}
+  $('view').textContent='视角：'+({front:S.shoot==='back'?'背面':'正面',side:'侧面',turn:'斜着，请正对或侧对镜头'}[A.view])+(A.full?'':' · 脚没入镜');
+  const rows=MET.filter(m=>m.view===A.view||(A.view==='turn'&&m.view==='front')).map(m=>{
+    const v=EMA[m.k]; if(v==null) return `<div class="m"><span>${m.n}</span><div class="bar"></div><b class="na">看不到</b></div>`;
+    const lv=level(m,v), w=Math.min(100,Math.abs(v)/m.t[1]/1.5*100);
+    return `<div class="m"><span>${m.n}</span><div class="bar"><i style="width:${w}%;background:var(--${lv==='ok'?'ok':lv==='warn'?'warn':'bad'})"></i></div><b class="${lv}">${m.fmt(v)}</b></div>`}).join('');
+  $('metrics').innerHTML=rows;
+  let txt;
+  if(A.view==='front'){
+    const c=Math.abs(EMA.curve??0), sh=Math.abs(EMA.shoulder??0), pv=Math.abs(EMA.pelvis??0);
+    const score=c/3+sh/4+pv/4; const lv=score>2.6?'bad':score>1.4?'warn':'ok';
+    txt=`<strong style="color:var(--${lv})">脊柱侧弯风险提示：${{ok:'低',warn:'中',bad:'较高'}[lv]}</strong><br>`+
+      ({ok:'肩、骨盆和躯干基本对称。',warn:'有一些不对称。可以换背面再测一次，或请人帮你做弯腰前屈检查。',bad:'不对称比较明显。建议找医生做前屈试验，必要时拍 X 光片。'}[lv]);
+  } else if(A.view==='side') txt='侧面：看头前伸和躯干前倾。耳朵应大致在肩膀正上方。';
+  else txt='请正对（或背对）镜头站直，或者完全侧身。';
+  $('risk').innerHTML=txt;
+}
+
+// ---------- guides & labels ----------
+function drawGuides(P,A){
+  ctx.save();ctx.setLineDash([6,6]);ctx.lineWidth=1.5;
+  const line=(a,b,c)=>{ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()};
+  const col=m=>{const v=EMA[m.k];return v==null?'#8d97b3':({ok:'#57d98a',warn:'#ffb347',bad:'#ff5d73'})[level(m,v)]};
+  if(A.view!=='side'){
+    const ext=(a,b)=>{const d=mul(sub(a,b),.35);return [add(a,d),sub(b,d)]};
+    line(...ext(P[11],P[12]),col(MET[0])); line(...ext(P[23],P[24]),col(MET[1]));
+    const gy=A.hp.y+A.T*1.6; line(V(A.hp.x,A.sh.y-A.T*.6),V(A.hp.x,gy),'rgba(255,255,255,.35)');
+    ctx.setLineDash([]);
+    for(const [h,k,a,m] of [[23,25,27,MET[7]],[24,26,28,MET[8]]]) if(ok(h)&&ok(k)&&ok(a)){line(P[h],P[a],'rgba(255,255,255,.25)');ctx.fillStyle=col(m);ctx.beginPath();ctx.arc(P[k].x,P[k].y,5,0,7);ctx.fill()}
+  } else {
+    const s=(P[11].visibility??1)>=(P[12].visibility??1)?11:12, e=s===11?7:8, h=s===11?23:24, a=s===11?27:28;
+    line(V(P[a]?.x??P[h].x,P[e]?.y??P[s].y-A.T*.4),V(P[a]?.x??P[h].x,(P[a]?.y??P[h].y)+10),'rgba(255,255,255,.4)');
+    ctx.setLineDash([]); if(ok(e)) line(P[s],P[e],col(MET[9]));
+  }
+  ctx.restore();
+}
+function drawLabels(){
+  ctx.save();ctx.font='600 12px -apple-system,"PingFang SC",sans-serif';ctx.textBaseline='middle';
+  const used=[];
+  for(const L of LABELS){
+    const dx=(L.side>=0?1:-1)*Math.max(40,W*.06); let y=L.p.y;
+    for(const u of used) if(Math.abs(u.y-y)<16&&Math.sign(u.dx)===Math.sign(dx)) y=u.y+16;
+    used.push({y,dx});
+    const x=L.p.x+dx; ctx.strokeStyle='rgba(191,230,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L.p.x,L.p.y);ctx.lineTo(x,y);ctx.stroke();
+    ctx.fillStyle='rgba(191,230,255,.95)';ctx.beginPath();ctx.arc(L.p.x,L.p.y,2.5,0,7);ctx.fill();
+    const w=ctx.measureText(L.t).width; const tx=dx>0?x+4:x-4-w;
+    ctx.fillStyle='rgba(5,8,15,.7)';ctx.fillRect(tx-4,y-9,w+8,18);ctx.fillStyle='#dff2ff';ctx.fillText(L.t,tx,y);
+  }
+  ctx.restore();
+}
+
+// ---------- main loop ----------
+let frames=0,lastF=performance.now();
+function frame(){
+  requestAnimationFrame(frame);
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
+  let raw=null;
+  if(DEMO){fit=fitTo(720,1280);raw=demoPose(performance.now()/1000);
+    ctx.fillStyle='#0b1222';ctx.fillRect(fit.ox,fit.oy,fit.vw*fit.k,fit.vh*fit.k);
+  } else if(vid.readyState>=2&&vid.videoWidth){
+    const vw=vid.videoWidth,vh=vid.videoHeight; fit=fitTo(vw,vh); const k=fit.k;
+    ctx.save(); if(mirror()){ctx.translate(fit.ox*2+vw*k,0);ctx.scale(-1,1)} ctx.drawImage(vid,fit.ox,fit.oy,vw*k,vh*k); ctx.restore();
+    ctx.fillStyle=`rgba(4,7,14,${1-S.real})`;ctx.fillRect(fit.ox,fit.oy,vw*k,vh*k);
+    if(landmarker){const ts=performance.now(); if(ts>lastTs){lastTs=ts; try{const r=landmarker.detectForVideo(vid,ts); raw=r.landmarks&&r.landmarks[0]||null}catch(e){}}}
+  } else return;
+  if(raw){
+    // smooth landmarks lightly
+    if(!LM||LM.length!==raw.length) LM=raw.map(p=>({...p})); else raw.forEach((p,i)=>{const q=LM[i];q.x+=(p.x-q.x)*.55;q.y+=(p.y-q.y)*.55;q.visibility=p.visibility});
+    P=LM.map(p=>({...toScr(p),visibility:p.visibility}));
+    const A=analyze(P);
+    if(A){
+      for(const m of MET) ema(m.k,A[m.k]);
+      LABELS.length=0;
+      const main=ctx; bx.setTransform(1,0,0,1,0,0); bx.clearRect(0,0,bc.width,bc.height); bx.setTransform(DPR,0,0,DPR,0,0);
+      ctx=bx; drawSkeleton(P,A); ctx=main;
+      ctx.setTransform(1,0,0,1,0,0);
+      if(S.style==='xray'){gx.clearRect(0,0,gc.width,gc.height);gx.drawImage(bc,0,0,gc.width,gc.height);
+        ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.9;ctx.drawImage(gc,0,0,cv.width,cv.height);ctx.drawImage(gc,0,0,cv.width,cv.height);ctx.globalAlpha=1}
+      ctx.drawImage(bc,0,0); ctx.globalCompositeOperation='source-over'; ctx.setTransform(DPR,0,0,DPR,0,0); if(S.guides) drawGuides(P,A); if(S.labels) drawLabels();
+      status(A.full?'正在跟踪全身':'脚没入镜，退后一点',A.full?'ok':'warn');
+      if(sampling) sampling.push(MET.map(m=>EMA[m.k]));
+    } else status('看不到肩和髋，请退后','warn');
+    renderPanel(A);
+  } else if(landmarker||DEMO){status('画面里没有人','warn');renderPanel(null)}
+  frames++; const now=performance.now(); if(now-lastF>1000){$('fps').textContent=Math.round(frames*1000/(now-lastF))+' fps';frames=0;lastF=now}
+}
+
+// ---------- posture check: countdown, sample 3 s, report ----------
+let sampling=null;
+$('check').onclick=async()=>{
+  if(sampling) return; $('panel').classList.remove('min');
+  const c=$('count'); c.style.display='grid';
+  for(const n of [3,2,1]){c.textContent=n;await new Promise(r=>setTimeout(r,800))}
+  c.textContent='保持不动'; c.style.fontSize='44px'; sampling=[];
+  await new Promise(r=>setTimeout(r,3000));
+  c.style.display='none'; c.style.fontSize='';
+  const S0=sampling; sampling=null; if(!S0.length){status('没测到人，请全身入镜再试','bad');return}
+  const avg=MET.map((m,i)=>{const v=S0.map(r=>r[i]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null});
+  MET.forEach((m,i)=>EMA[m.k]=avg[i]);
+  renderPanel(analyze(P)||null,true);
+  cv.toBlob(b=>{lastBlob=b;lastName='体态检测-'+stamp()+'.jpg';
+    const im=new Image();im.src=URL.createObjectURL(b);
+    const rep=document.createElement('div');rep.style.cssText='text-align:left;max-width:520px;margin:12px auto 0';
+    rep.innerHTML=$('metrics').innerHTML+`<div class="risk">${$('risk').innerHTML}</div>`;
+    const box=document.createElement('div');box.append(im,rep);showSheet(box)},'image/jpeg',.9);
+};
+
+// ---------- record & photo ----------
+let rec=null,chunks=[],recStart=0,timer=null,lastBlob=null,lastName='';
+function pickType(){for(const m of ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm']) if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m)) return m; return ''}
+$('shot').onclick=()=>{
+  if(rec){rec.stop();return}
+  if(!window.MediaRecorder||!cv.captureStream){status('这个浏览器不支持录像','bad');return}
   const type=pickType(); chunks=[];
-  rec = new MediaRecorder(s, type?{mimeType:type,videoBitsPerSecond:6e6}:{});
-  rec.ondataavailable = e=>{if(e.data.size)chunks.push(e.data)};
-  rec.onstop = ()=>{
-    clearInterval(recTimer); $('rec').classList.remove('on'); $('shot').classList.remove('on');
-    const mt=rec.mimeType||type||'video/webm'; rec=null;
-    lastBlob=new Blob(chunks,{type:mt}); lastName='实时镜头-'+stamp()+(mt.includes('mp4')?'.mp4':'.webm');
-    const v=document.createElement('video'); v.src=URL.createObjectURL(lastBlob); v.controls=true; v.playsInline=true; v.loop=true;
-    showSheet(v); v.play().catch(()=>{});
-  };
-  rec.start(500); recStart=Date.now(); $('rec').classList.add('on'); $('shot').classList.add('on');
-  recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);$('rec').textContent='● '+String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},250);
+  rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type,videoBitsPerSecond:6e6}:{});
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{clearInterval(timer);$('rec').classList.remove('on');$('shot').classList.remove('on');
+    const mt=rec.mimeType||type||'video/webm';rec=null;lastBlob=new Blob(chunks,{type:mt});lastName='透视-'+stamp()+(mt.includes('mp4')?'.mp4':'.webm');
+    const v=document.createElement('video');v.src=URL.createObjectURL(lastBlob);v.controls=true;v.playsInline=true;v.loop=true;showSheet(v);v.play().catch(()=>{})};
+  rec.start(500);recStart=Date.now();$('rec').classList.add('on');$('shot').classList.add('on');
+  timer=setInterval(()=>{const s=(Date.now()-recStart)/1000|0;$('rec').textContent='● '+String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},250);
 };
-$('snap').onclick = ()=>{
-  cv.toBlob(b=>{lastBlob=b;lastName='实时镜头-'+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showSheet(im);},'image/jpeg',.92);
-};
-function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());}
-function showSheet(el){$('media').replaceChildren(el);$('sheet').style.display='grid';}
-function alert0(t){$('hint').textContent=t;$('media').replaceChildren();$('sheet').style.display='grid';}
-$('close').onclick=()=>{$('sheet').style.display='none';$('hint').textContent='iPhone：点“保存 / 分享”，再选“存储视频”或“存储图像”。若没有弹出，长按画面保存。'};
-$('save').onclick = async ()=>{
-  if(!lastBlob) return;
-  const f = new File([lastBlob], lastName, {type:lastBlob.type});
-  try{ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;} }catch(e){ if(e.name==='AbortError') return; }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=lastName; document.body.appendChild(a); a.click(); a.remove();
-};
+$('snap').onclick=()=>cv.toBlob(b=>{lastBlob=b;lastName='透视-'+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showSheet(im)},'image/jpeg',.92);
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())}
+function showSheet(el){$('media').replaceChildren(el);$('sheet').style.display='grid'}
+$('close').onclick=()=>$('sheet').style.display='none';
+$('save').onclick=async()=>{if(!lastBlob)return;const f=new File([lastBlob],lastName,{type:lastBlob.type});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=lastName;document.body.append(a);a.click();a.remove()};
 
-let saved=0; try{saved=+localStorage.getItem('fx')||0}catch(e){}
-setFx(saved); draw();
-if(location.hash==='#auto') startCam();
+if(DEMO){$('intro').style.display='none';S.shoot='front';sync()}
+status(DEMO?'演示模式（假人）':'点按钮打开摄像头');
+frame();
 }
 </script>
 </body>
