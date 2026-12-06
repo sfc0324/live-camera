@@ -217,7 +217,7 @@ footer.site .latin{color:var(--bamboo-deep)}
     </section>
   </aside>
 </main>
-<footer class="site">Cobb Angels · 一脊一竹 · <span class="latin">One Spine, One Bamboo</span> · <span data-en="Video stays on this device. It is not uploaded.">画面仅在本机处理，不上传</span><br>Anatomy models: BodyParts3D 4.0, © The Database Center for Life Science (DBCLS), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span data-en="Meshes simplified by Human Atlas / Dagno. This site renders the bones as X-ray images and moves them with the body pose.">网格经 Human Atlas / Dagno 简化；本站将骨骼渲染为 X 光贴图并按人体姿态变形。</span> <a href="https://github.com/sfc0324/live-camera/blob/main/ATTRIBUTION.md" data-en="Sources and changes">来源与改动</a></footer>
+<footer class="site">Cobb Angels · 一脊一竹 · <span class="latin">One Spine, One Bamboo</span> · <span class="latin" id="ver">v2026.12.07-hand2</span> · <span data-en="Video stays on this device. It is not uploaded.">画面仅在本机处理，不上传</span><br>Anatomy models: BodyParts3D 4.0, © The Database Center for Life Science (DBCLS), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span data-en="Meshes simplified by Human Atlas / Dagno. This site renders the bones as X-ray images and moves them with the body pose.">网格经 Human Atlas / Dagno 简化；本站将骨骼渲染为 X 光贴图并按人体姿态变形。</span> <a href="https://github.com/sfc0324/live-camera/blob/main/ATTRIBUTION.md" data-en="Sources and changes">来源与改动</a></footer>
 
 <video id="vid" playsinline muted autoplay></video>
 <div id="toasts" aria-live="polite"></div>
@@ -236,6 +236,7 @@ const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1100);
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const DEMO = location.hash === '#demo';
+const VER='2026.12.07-hand2';
 const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 let handLm=null, handRaw=[], HS=[], handTick=0, handAvg=12;
 const DISCLAIMER_ZH = '⚠ 本应用为初筛 / 辅助工具，不构成医学诊断。AI 生成的结果仅供可视化与流程参考，临床决策须由有资质的医师人工复核后做出。';
@@ -372,7 +373,7 @@ function toScr(p){let x=p.x*fit.vw, y=p.y*fit.vh; if(mirror()) x=fit.vw-x; retur
 // ---------- bones: BodyParts3D sprites ----------
 let BJ=null, ATL={};
 (async()=>{try{
-  const [j,img]=await Promise.all([fetch('bones.json').then(r=>r.json()),new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='bones.png'})]);
+  const [j,img]=await Promise.all([fetch('bones.json?v='+VER,{cache:'no-cache'}).then(r=>r.json()),new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='bones.png?v='+VER})]);
   for(const [k,col] of [['xray','#dcefff'],['solid','#efe4c8']]){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');
     x.drawImage(img,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);ATL[k]=c}
   BJ=j;
