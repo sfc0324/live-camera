@@ -3,198 +3,324 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05080f">
-<title>全身透视体态镜</title>
+<meta name="theme-color" content="#ffffff">
+<title>一脊一竹 · 体态实时筛查</title>
 <style>
-/* VOICE: 冷静的检查室，读数清楚，不吓人
-   IDEA: 一面会透视的落地镜 + 一张体态检查单
-   PICTURE: 全屏实时画面，骨骼发光叠在人身上
-   COLOUR and TYPE: 深夜蓝 #05080f，骨骼冰蓝 #bfe6ff，正常绿 #57d98a，注意橙 #ffb347，偏高红 #ff5d73；系统字体
-   LAYOUT: 画面铺满；手机上检查单是底部抽屉，宽屏时是右侧栏 */
-:root{--bg:#05080f;--panel:rgba(12,16,28,.94);--line:#263049;--fg:#eef2fa;--dim:#8d97b3;--acc:#7fd1ff;--ok:#57d98a;--warn:#ffb347;--bad:#ff5d73}
+/* Cobb Angels · 一脊一竹 Brand & UX Spec v1.0 tokens */
+:root{
+  --bamboo:#2DB146;--bamboo-deep:#1f8c36;--bamboo-soft:#e8f5ec;--bamboo-line:#cfe8d6;
+  --accent:#1A1A1A;--muted:#6b7280;--line:#e5e7eb;--bg:#f7faf8;--panel:#ffffff;
+  --danger:#c0392b;--warning:#c98a16;--info:var(--bamboo);
+  --font:ui-sans-serif,system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"JetBrains Mono","SF Mono",Consolas,"Courier New",monospace;
+  --radius:10px;--radius-sm:6px;--radius-pill:999px;
+  --shadow:0 1px 3px rgba(15,30,20,.06),0 2px 12px rgba(15,30,20,.04);--shadow-lg:0 30px 60px rgba(0,0,0,.22);
+  --transition:.15s ease;
+}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
-  font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block;background:radial-gradient(ellipse at 50% 40%,#111a2c,#04060b 75%)}
+html,body{margin:0;font-family:var(--font);font-size:14px;line-height:1.5;color:var(--accent);background:var(--bg)}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
+h2{font-size:14px}
+.muted{color:var(--muted)}
+/* topbar */
+.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(env(safe-area-inset-top) + 10px) 18px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-img{width:22px;height:48px;object-fit:contain;display:block}
+.brand-text{line-height:1.15}
+.brand-title{font-weight:700;font-size:15px;color:var(--accent)}
+.brand-title .latin{color:var(--muted);font-weight:500;margin-left:6px}
+.brand-sub{font-size:12px;color:var(--muted)}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+/* layout */
+.layout{display:grid;grid-template-columns:320px 1fr 360px;gap:14px;padding:14px;min-height:calc(100vh - 70px)}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.col-center{min-height:60vh}
+[hidden]{display:none!important}
+@media(max-width:1180px){.layout{grid-template-columns:1fr}.col{display:contents}
+  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}}
+/* card */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.card>h2{margin-bottom:10px}
+/* button */
+.btn{appearance:none;border:1px solid transparent;border-radius:8px;padding:7px 12px;font:500 13px/1.3 var(--font);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background var(--transition),border-color var(--transition),color var(--transition),opacity var(--transition)}
+.btn-primary{background:var(--bamboo);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--bamboo-deep)}
+.btn-ghost{background:transparent;color:var(--accent);border-color:var(--line)}
+.btn-ghost:hover:not(:disabled){background:#f3f4f6;border-color:#d1d5db}
+.btn-sm{padding:4px 8px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.rec-on{color:var(--danger);border-color:#f3c2b8;background:#fceae6}
+@media(pointer:coarse){.btn{min-height:40px}.btn-sm{min-height:32px}}
+:focus-visible{outline:2px solid var(--bamboo);outline-offset:2px}
+/* badge */
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:var(--radius-pill);font-size:12px;font-weight:500;border:1px solid var(--line);white-space:nowrap}
+.badge-muted{color:var(--muted);background:#f3f4f6}
+.badge-ok{color:var(--bamboo-deep);background:var(--bamboo-soft);border-color:var(--bamboo-line)}
+.badge-warn{color:var(--warning);background:#fff5e0;border-color:#fce6b8}
+.badge-err{color:var(--danger);background:#fceae6;border-color:#f3c2b8}
+/* patient id */
+.patient-id{font-family:var(--mono);font-size:14px;font-weight:500;background:var(--bamboo-soft);color:var(--bamboo-deep);padding:8px 10px;border-radius:var(--radius-sm);display:inline-block;letter-spacing:.01em}
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:var(--radius-pill);cursor:pointer;font-size:12px;background:#fff;user-select:none}
+.chip:has(input:checked){border-color:var(--bamboo);background:var(--bamboo-soft);color:var(--bamboo-deep)}
+.chip input{display:none}
+.chip-dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+@media(pointer:coarse){.chip{min-height:32px}}
+/* viewer */
+.viewer-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.structure-toggles{display:flex;gap:6px;flex-wrap:wrap}
+.viewer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.viewer{flex:1;background:linear-gradient(180deg,#fafdfb 0%,#eef5f1 100%);border:1px solid var(--line);border-radius:var(--radius);position:relative;overflow:hidden;min-height:380px;box-shadow:var(--shadow)}
+@media(max-width:1180px){.viewer{flex:none;height:min(68vh,720px);min-height:420px}}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 video{display:none}
-.top{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
-  padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;pointer-events:none}
-.top>*{pointer-events:auto}
-.pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;color:var(--dim);white-space:nowrap}
-#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}#status.warn{color:var(--warn)}
-#rec{display:none;background:var(--bad);color:#fff;border-color:var(--bad)}#rec.on{display:inline-block}
-.sp{flex:1}
-#panel{position:fixed;z-index:3;left:0;right:0;bottom:0;max-height:58vh;overflow:auto;background:var(--panel);
-  border-top:1px solid var(--line);border-radius:18px 18px 0 0;
-  padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);transition:transform .25s}
-#panel.min{transform:translateY(calc(100% - 132px - env(safe-area-inset-bottom)))}
-#grab{display:block;margin:0 auto 6px;width:100%;height:22px;border:0;background:none;cursor:pointer}
-#grab::before{content:"";display:block;margin:auto;width:44px;height:5px;border-radius:5px;background:#ffffff40}
-@media(min-width:900px){#panel{left:auto;top:0;width:370px;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--line);
-  padding-top:calc(env(safe-area-inset-top) + 14px)}#panel.min{transform:none}#grab{display:none}.top{right:370px}}
-.ctrls{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.ic{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#0b1020;color:#fff;font:inherit;font-size:12px;display:grid;place-items:center;cursor:pointer}
-.ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#shot{width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:none;padding:5px;cursor:pointer}
-#shot i{display:block;width:100%;height:100%;border-radius:50%;background:var(--bad);transition:all .2s}
-#shot.on i{border-radius:7px;transform:scale(.5)}
-#check{flex:1;min-height:46px;border-radius:99px;border:0;background:var(--acc);color:#04121d;font:700 15px/1 inherit;cursor:pointer;padding:0 14px}
-h3{margin:14px 0 8px;font-size:13px;font-weight:600;color:var(--dim)}
-.rows{display:grid;gap:6px}
-.m{display:grid;grid-template-columns:7.2em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
-.m .bar{height:6px;border-radius:6px;background:#1b2338;position:relative;overflow:hidden}
-.m .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ok)}
-.m b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
-.m b.ok{color:var(--ok)}.m b.warn{color:var(--warn)}.m b.bad{color:var(--bad)}.m b.na{color:var(--dim);font-weight:400}
-.risk{margin-top:8px;padding:10px 12px;border-radius:12px;background:#0b1020;border:1px solid var(--line);font-size:14px}
-.risk strong{font-size:16px}
-.seg{display:flex;gap:6px}.seg button{flex:1;min-height:38px;font:inherit;font-size:13px;color:var(--fg);background:#0b1020;border:1px solid var(--line);border-radius:10px;cursor:pointer}
-.seg button.on{background:var(--acc);color:#04121d;border-color:var(--acc);font-weight:700}
-.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:9px;font-size:14px}
-.row input[type=range]{flex:1;max-width:55%;accent-color:var(--acc)}
-label.ck{display:flex;gap:8px;align-items:center;cursor:pointer}
-input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);margin:0}
-.small{font-size:12px;color:var(--dim);margin:10px 0 0}
-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#intro,#sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg)}
-#intro h1{font-size:34px;line-height:1.08;margin:0 0 10px}
-#intro p{color:var(--dim);max-width:32em;margin:0 auto 18px}
-.big{min-height:52px;padding:0 26px;border-radius:99px;border:0;background:var(--acc);color:#04121d;font:700 17px/1 inherit;cursor:pointer;margin:4px}
-.ghost{min-height:48px;padding:0 20px;border-radius:99px;border:1px solid #ffffff44;background:none;color:#fff;font:inherit;cursor:pointer;margin:4px}
-#msg{color:#ffb4ae;margin-top:14px;font-size:14px}
-#sheet{display:none;background:#05080fee;align-content:center;gap:12px}
-#sheet img,#sheet video{max-width:92vw;max-height:60vh;border-radius:14px;display:block;margin:auto}
-#count{position:fixed;inset:0;z-index:4;display:none;place-items:center;font:800 120px/1 inherit;color:#fff;text-shadow:0 0 30px #7fd1ff;pointer-events:none}
-@media(prefers-reduced-motion:reduce){#panel,#shot i{transition:none}}
+.vstate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center}
+.vstate .drop-title{margin:0;font-weight:600;font-size:15px}
+.vstate .drop-sub{margin:0 0 6px;color:var(--muted);font-size:12px;max-width:30em}
+.vstate .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.overlay{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+#count{position:absolute;inset:0;display:none;place-items:center;font:700 72px/1 var(--mono);color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5);pointer-events:none}
+.progress{position:absolute;left:14px;right:14px;bottom:12px;display:none;flex-direction:column;gap:6px}
+.progress-track{width:100%;height:6px;background:#eef2ef;border-radius:var(--radius-pill);overflow:hidden}
+.progress-fill{height:100%;width:0;background:var(--bamboo);transition:width .4s ease}
+.progress-stage{margin:0;font-size:12px;color:var(--muted)}
+/* tables */
+.volumes{width:100%;border-collapse:collapse;font-size:13px}
+.volumes th,.volumes td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+.volumes th{color:var(--muted);font-weight:500;font-size:12px}
+.volumes td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+.volumes td.st{text-align:right;width:1%}
+/* kv + form */
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:0;font-size:13px}
+.kv dt{color:var(--muted);font-weight:500}.kv dd{margin:0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-bottom:10px}
+.form-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.form-grid input,.form-grid select{padding:6px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff;font:13px var(--font);color:var(--accent);min-height:34px}
+.form-grid input:focus,.form-grid select:focus{outline:2px solid var(--bamboo);outline-offset:-1px;border-color:var(--bamboo)}
+@media(pointer:coarse){.form-grid input,.form-grid select{font-size:16px}}
+.range{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;margin-top:8px}
+.range input{flex:1;max-width:58%;accent-color:var(--bamboo)}
+.seg{display:flex;gap:6px}
+/* report */
+.report-output{font-size:13px;line-height:1.6;background:#fafdfb;border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;max-height:320px;overflow:auto;white-space:pre-wrap;width:100%;margin:0;font-family:var(--font)}
+.disclaimer{border-left:3px solid var(--warning);background:#fff8e8;padding:12px 14px;border-radius:var(--radius-sm);font-size:13px;margin:10px 0 0}
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.hist li:last-child{border-bottom:0}
+.hist time{font-family:var(--mono);font-size:12px;color:var(--muted)}
+/* toast */
+#toasts{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:20;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--bamboo);border-radius:8px;padding:10px 14px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.08);max-width:320px;animation:toast-in .25s ease}
+.toast.toast-warn{border-left-color:var(--warning)}.toast.toast-err{border-left-color:var(--danger)}
+@keyframes toast-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+/* dialog */
+dialog{border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:18px;max-width:min(560px,94vw);width:100%}
+dialog::backdrop{background:rgba(15,30,20,.35)}
+dialog img,dialog video{display:block;max-width:100%;max-height:56vh;margin:0 auto 12px;border-radius:var(--radius-sm);background:#0f1612}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+footer.site{padding:14px 18px calc(env(safe-area-inset-bottom) + 14px);text-align:center;font-size:12px;color:var(--muted)}
+footer.site .latin{color:var(--bamboo-deep)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<canvas id="cv"></canvas>
+<header class="topbar">
+  <div class="brand">
+    <img src="data:image/png;base64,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" alt="Cobb Angels" class="brand-img">
+    <div class="brand-text">
+      <div class="brand-title">一脊一竹 <span class="latin">· Cobb Angels</span></div>
+      <div class="brand-sub">体态实时筛查 · 手机摄像头</div>
+    </div>
+  </div>
+  <div class="topbar-actions"><span class="badge badge-muted" id="health">模型未加载</span></div>
+</header>
+
+<main class="layout">
+  <aside class="col col-left">
+    <section class="card o4">
+      <h2>采集</h2>
+      <p class="muted" style="margin:0 0 10px;font-size:12px">受检者离手机 2–3 m，头到脚完整入镜。查看侧弯时背对镜头站直。</p>
+      <div class="viewer-actions">
+        <button class="btn btn-primary" id="startBack">打开后置摄像头</button>
+        <button class="btn btn-ghost" id="startFront">前置摄像头</button>
+        <button class="btn btn-ghost" id="flip" disabled>切换镜头</button>
+      </div>
+      <div class="range" style="margin-top:12px"><span>拍摄朝向</span>
+        <div class="seg" id="facingSeg"><button class="btn btn-ghost btn-sm" data-v="front">正面</button><button class="btn btn-ghost btn-sm" data-v="back">背面</button></div></div>
+    </section>
+    <section class="card o7">
+      <h2>当前受检者</h2>
+      <div class="form-grid">
+        <label>姓名首字母<input id="pIni" maxlength="4" placeholder="ZS" autocomplete="off"></label>
+        <label>性别<select id="pSex"><option value="U">未填</option><option value="F">女</option><option value="M">男</option></select></label>
+        <label>年龄<input id="pAge" inputmode="numeric" maxlength="3" placeholder="??"></label>
+        <label>编号<input id="pId" maxlength="16" placeholder="0001" autocomplete="off"></label>
+      </div>
+      <span class="patient-id" id="pid">??-U-??Y ID —</span>
+    </section>
+    <section class="card o8">
+      <div class="card-head"><h2>检测记录</h2><button class="btn btn-ghost btn-sm" id="clearHist">清空</button></div>
+      <ul class="hist" id="hist"></ul>
+    </section>
+  </aside>
+
+  <section class="col col-center">
+    <div class="viewer-toolbar o1">
+      <div class="structure-toggles">
+        <label class="chip"><input type="checkbox" id="tXray"><span class="chip-dot" style="background:#7fb6e6"></span>X 光</label>
+        <label class="chip"><input type="checkbox" id="labels"><span class="chip-dot" style="background:var(--bamboo)"></span>骨骼名称</label>
+        <label class="chip"><input type="checkbox" id="guides"><span class="chip-dot" style="background:var(--warning)"></span>测量线</label>
+      </div>
+      <div class="viewer-actions">
+        <button class="btn btn-ghost" id="snap" disabled>拍照</button>
+        <button class="btn btn-ghost" id="shot" disabled>录像</button>
+        <button class="btn btn-primary" id="check" disabled>开始体态检测</button>
+      </div>
+    </div>
+    <div class="viewer o2" id="viewer">
+      <canvas id="cv"></canvas>
+      <div class="overlay"><span class="badge badge-muted" id="status">未开始</span><span class="badge badge-muted" id="ovr" hidden></span><span class="badge badge-err" id="rec" hidden>● 00:00</span><span class="badge badge-muted" id="fps" hidden>-- fps</span></div>
+      <div class="vstate" id="empty">
+        <p class="drop-title">实时体态视图</p>
+        <p class="drop-sub">打开摄像头后，骨骼会叠加在受检者身上，右侧同步显示测量。</p>
+        <div class="actions"><button class="btn btn-primary" id="startEmpty">打开摄像头</button><a class="btn btn-ghost" href="#demo" id="demoLink">查看演示</a></div>
+      </div>
+      <div id="count"></div>
+      <div class="progress" id="prog"><div class="progress-track"><div class="progress-fill" id="progFill"></div></div><p class="progress-stage" id="progText">正在下载人体识别模型…</p></div>
+    </div>
+  </section>
+
+  <aside class="col col-right">
+    <section class="card o3">
+      <div class="card-head"><h2>测量</h2><span class="badge badge-muted" id="view">视角 —</span></div>
+      <table class="volumes"><thead><tr><th>项目</th><th style="text-align:right">数值</th><th style="text-align:right">状态</th></tr></thead><tbody id="metrics"><tr><td colspan="3" class="muted">尚无数据</td></tr></tbody></table>
+      <p id="risk" style="margin:10px 0 0;font-size:13px">受检者全身入镜后开始测量。</p>
+    </section>
+    <section class="card o5">
+      <h2>参数</h2>
+      <div class="range"><label for="real">原始画面透出</label><input id="real" type="range" min="0" max="1" step="0.01"></div>
+      <div class="range"><label for="bright">骨骼亮度</label><input id="bright" type="range" min="0.4" max="2" step="0.01"></div>
+    </section>
+    <section class="card o6">
+      <div class="card-head"><h2>分析报告</h2><button class="btn btn-ghost btn-sm" id="copyRep" disabled>复制</button></div>
+      <pre class="report-output" id="report">点击“开始体态检测”，采样 3 s 后生成报告。</pre>
+      <div class="disclaimer">⚠ 本应用为初筛 / 辅助工具，不构成医学诊断。AI 生成的结果仅供可视化与流程参考，临床决策须由有资质的医师人工复核后做出。</div>
+    </section>
+  </aside>
+</main>
+<footer class="site">Cobb Angels · 一脊一竹 · <span class="latin">One Spine, One Bamboo</span> · 画面仅在本机处理，不上传</footer>
+
 <video id="vid" playsinline muted autoplay></video>
-<div id="count"></div>
-
-<div class="top">
-  <span class="pill" id="status">准备中</span>
-  <span class="pill" id="rec">● 00:00</span>
-  <span class="sp"></span>
-  <span class="pill" id="fps">-- fps</span>
-</div>
-
-<div id="panel" class="min">
-  <button id="grab" aria-label="展开或收起检查单"></button>
-  <div class="ctrls">
-    <button class="ic" id="snap" aria-label="拍照"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-2.5h3L15 7"/></svg></button>
-    <button id="shot" aria-label="录像"><i></i></button>
-    <button id="check">体态检测</button>
-    <button class="ic" id="flip" aria-label="切换前后摄像头"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg></button>
-  </div>
-  <div id="view" class="pill" style="display:inline-block">视角：等待全身入镜</div>
-  <h3>实时体态读数</h3>
-  <div class="rows" id="metrics"></div>
-  <div class="risk" id="risk">站直，全身入镜后开始读数。</div>
-
-  <h3>显示</h3>
-  <div class="seg" id="style"><button data-v="xray">X 光</button><button data-v="solid">实体骨骼</button></div>
-  <div class="row"><span>拍摄朝向</span><div class="seg" id="facingSeg" style="flex:1;max-width:60%"><button data-v="front">正面</button><button data-v="back">背面</button></div></div>
-  <div class="row"><label for="real">真人透出</label><input id="real" type="range" min="0" max="1" step="0.01"></div>
-  <div class="row"><label for="bright">骨骼亮度</label><input id="bright" type="range" min="0.4" max="2" step="0.01"></div>
-  <div class="row"><label class="ck"><input type="checkbox" id="labels">显示骨骼名称</label><label class="ck"><input type="checkbox" id="guides">显示测量线</label></div>
-  <p class="small">读数由摄像头估计，只能提示体态倾向，不是诊断。脊柱侧弯要由医生做前屈试验和 X 光片（Cobb 角）确认。画面只在本机处理，不上传。</p>
-  <p class="small">背面拍更适合看高低肩、骨盆和脊柱侧弯；侧面拍看头前伸和圆肩。人离镜头 2 到 3 米，头到脚都在画面里。</p>
-</div>
-
-<div id="intro">
-  <div>
-    <h1>全身透视体态镜</h1>
-    <p>摄像头对着全身，实时看到颅骨、脊柱、肋骨、骨盆和四肢骨骼叠在身上，同时读出高低肩、骨盆倾斜、脊柱侧弯倾向、大腿长度和 X/O 型腿。</p>
-    <button class="big" id="startBack">用后置摄像头（拍别人）</button>
-    <button class="ghost" id="startFront">用前置摄像头（拍自己）</button>
-    <div id="msg"></div>
-    <p class="small"><a href="#demo" id="demoLink" style="color:var(--acc)">没有摄像头？看演示</a></p>
-  </div>
-</div>
-
-<div id="sheet">
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dlg">
+  <h2 id="dlgTitle" style="margin-bottom:10px">预览</h2>
   <div id="media"></div>
-  <div><button class="big" id="save">保存 / 分享</button><button class="ghost" id="close">继续</button></div>
-  <p class="small" id="hint">iPhone：点“保存 / 分享”，再选“存储视频”或“存储图像”。</p>
-</div>
+  <p class="muted" style="font-size:12px;margin:0">iPhone：点“保存”，再选“存储视频”或“存储图像”。</p>
+  <div class="dlg-actions"><button class="btn btn-ghost" id="close">关闭</button><button class="btn btn-primary" id="save">保存</button></div>
+</dialog>
 
 <script>
 {
 const $ = id => document.getElementById(id);
-const cv = $('cv'), vid = $('vid'); let ctx = cv.getContext('2d');
+const cv = $('cv'), vid = $('vid'), viewer = $('viewer'); let ctx = cv.getContext('2d');
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1100);
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const DEMO = location.hash === '#demo';
+const DISCLAIMER = '⚠ 本应用为初筛 / 辅助工具，不构成医学诊断。AI 生成的结果仅供可视化与流程参考，临床决策须由有资质的医师人工复核后做出。';
 
 // ---------- settings ----------
-const S = {style:'xray', real:.3, bright:1, labels:true, guides:true, shoot:'front'};
-try{Object.assign(S, JSON.parse(localStorage.getItem('xbody')||'{}'))}catch(e){}
-const save = () => {try{localStorage.setItem('xbody', JSON.stringify(S))}catch(e){}};
+const S = {style:'xray', real:.3, bright:1, labels:true, guides:true, shoot:'back'};
+try{Object.assign(S, JSON.parse(localStorage.getItem('ca_posture')||'{}'))}catch(e){}
+const save = () => {try{localStorage.setItem('ca_posture', JSON.stringify(S))}catch(e){}};
 function sync(){
-  for(const b of $('style').children) b.classList.toggle('on', b.dataset.v===S.style);
-  for(const b of $('facingSeg').children) b.classList.toggle('on', b.dataset.v===S.shoot);
+  $('tXray').checked=S.style==='xray';
+  for(const b of $('facingSeg').children){const on=b.dataset.v===S.shoot;b.className='btn btn-sm '+(on?'btn-primary':'btn-ghost')}
   $('real').value=S.real; $('bright').value=S.bright; $('labels').checked=S.labels; $('guides').checked=S.guides;
 }
-for(const b of $('style').children) b.onclick=()=>{S.style=b.dataset.v;save();sync()};
+$('tXray').onchange=e=>{S.style=e.target.checked?'xray':'solid';save()};
 for(const b of $('facingSeg').children) b.onclick=()=>{S.shoot=b.dataset.v;save();sync();EMA={}};
 $('real').oninput=e=>{S.real=+e.target.value;save()};
 $('bright').oninput=e=>{S.bright=+e.target.value;save()};
 $('labels').onchange=e=>{S.labels=e.target.checked;save()};
 $('guides').onchange=e=>{S.guides=e.target.checked;save()};
-$('grab').onclick=()=>$('panel').classList.toggle('min');
 sync();
-function status(t,c){$('status').textContent=t;$('status').className='pill '+(c||'')}
+function badge(el,t,kind){el.textContent=t;el.className='badge badge-'+kind}
+function status(t,kind){badge($('status'),t,kind||'muted')}
+function toast(t,kind){const d=document.createElement('div');d.className='toast'+(kind?' toast-'+kind:'');d.textContent=t;$('toasts').append(d);setTimeout(()=>d.remove(),4200)}
+function prog(p,t){$('prog').style.display=p==null?'none':'flex';if(p!=null){$('progFill').style.width=(p*100)+'%';$('progText').textContent=t}}
 
-// ---------- geometry helpers ----------
+// ---------- patient id ----------
+const P0={ini:'',sex:'U',age:'',id:''};
+try{Object.assign(P0,JSON.parse(localStorage.getItem('ca_patient')||'{}'))}catch(e){}
+$('pIni').value=P0.ini;$('pSex').value=P0.sex;$('pAge').value=P0.age;$('pId').value=P0.id;
+function pidText(){return `${(P0.ini||'??').toUpperCase()}-${P0.sex}-${P0.age||'??'}Y ID ${P0.id||'—'}`}
+function updPid(){P0.ini=$('pIni').value.replace(/[^A-Za-z]/g,'').slice(0,4);P0.sex=$('pSex').value;P0.age=$('pAge').value.replace(/\D/g,'').slice(0,3);P0.id=$('pId').value.trim();
+  $('pid').textContent=pidText();try{localStorage.setItem('ca_patient',JSON.stringify(P0))}catch(e){}}
+for(const id of ['pIni','pSex','pAge','pId']) $(id).addEventListener('input',updPid); updPid();
+
+// ---------- history ----------
+let HIST=[]; try{HIST=JSON.parse(localStorage.getItem('ca_hist')||'[]')}catch(e){}
+function drawHist(){
+  $('hist').innerHTML='';
+  if(!HIST.length){const li=document.createElement('li');li.className='muted';li.textContent='尚无记录';$('hist').append(li);return}
+  for(const h of HIST.slice(0,8)){const li=document.createElement('li');const a=document.createElement('span');a.textContent=h.pid;
+    const t=document.createElement('time');t.textContent=h.time;const b=document.createElement('span');b.className='badge badge-'+h.kind;b.textContent=h.label;
+    const l=document.createElement('div');l.style.cssText='display:flex;flex-direction:column';l.append(a,t);li.append(l,b);$('hist').append(li)}
+}
+$('clearHist').onclick=()=>{HIST=[];try{localStorage.setItem('ca_hist','[]')}catch(e){}drawHist()};
+drawHist();
+
+// ---------- geometry ----------
 const V=(x,y)=>({x,y}), add=(a,b)=>V(a.x+b.x,a.y+b.y), sub=(a,b)=>V(a.x-b.x,a.y-b.y), mul=(a,k)=>V(a.x*k,a.y*k);
 const len=a=>Math.hypot(a.x,a.y), nrm=a=>{const l=len(a)||1;return V(a.x/l,a.y/l)}, perp=a=>V(-a.y,a.x);
 const mid=(a,b)=>mul(add(a,b),.5), lerp=(a,b,t)=>add(a,mul(sub(b,a),t));
 const deg=r=>r*180/Math.PI;
 
-// ---------- camera ----------
+// ---------- model + camera ----------
 let facing='environment', stream=null, landmarker=null, lastTs=-1, lastVT=-1, lastRaw=null, detAvg=15, detGap=0, LM=null;
 let modelP=null;
 function loadModel(){ if(DEMO) return Promise.resolve(); return modelP||(modelP=_load().catch(e=>{modelP=null;throw e})) }
 async function _load(){
-  status('正在加载人体识别模型…');
+  badge($('health'),'模型加载中','muted');
   const vision = await import(MP + '/vision_bundle.mjs');
   const files = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
   const mk = d => vision.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1,
     minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
   try{landmarker = await mk('GPU')}catch(e){landmarker = await mk('CPU')}
-  status(vid.srcObject?'站远一点，让头到脚都入镜':'模型已就绪，点按钮打开摄像头', 'ok');
+  badge($('health'),'模型就绪','ok');
 }
 async function start(f){
-  facing=f; $('msg').textContent='';
-  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('msg').textContent='需要用 https 网址打开才能用摄像头。';return}
+  facing=f;
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){toast('需要通过 https 地址打开，浏览器才允许使用摄像头。','err');return}
   if(stream) stream.getTracks().forEach(t=>t.stop());
   try{
     stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}});
     vid.srcObject=stream; await vid.play().catch(()=>{});
-    $('intro').style.display='none';
-    S.shoot = facing==='user' ? 'front' : S.shoot; save(); sync();
-    await loadModel();
-    if(landmarker) status('站远一点，让头到脚都入镜','warn');
+    $('empty').style.display='none';
+    if(facing==='user'){S.shoot='front';save();sync()}
+    for(const id of ['flip','snap','shot','check']) $(id).disabled=false;
+    if(!landmarker){prog(.35,'正在下载人体识别模型…');let p=.35;const t=setInterval(()=>{p=Math.min(.92,p+.05);if(!landmarker)prog(p,'正在下载人体识别模型…')},400);
+      try{await loadModel()}finally{clearInterval(t);prog(1,'模型就绪');setTimeout(()=>prog(null),500)}}
   }catch(e){
-    $('msg').textContent = e.name==='NotAllowedError' ? '摄像头权限被拒绝，请在浏览器设置里允许后刷新。' : '打不开摄像头或模型：'+e.message;
-    $('intro').style.display='grid';
+    toast(e.name==='NotAllowedError'?'摄像头权限被拒绝。请在浏览器设置中允许本网站使用摄像头，然后刷新。':'无法打开摄像头或模型：'+e.message,'err');
   }
 }
 $('startBack').onclick=()=>start('environment');
+$('startEmpty').onclick=()=>start('environment');
 $('startFront').onclick=()=>start('user');
 $('flip').onclick=()=>{if(!rec&&!DEMO) start(facing==='user'?'environment':'user')};
 $('demoLink').onclick=()=>setTimeout(()=>location.reload(),0);
 
-// ---------- demo pose (no camera) ----------
+// ---------- demo pose ----------
 function demoPose(t){
   const sw=Math.sin(t*1.1)*.012, P=[];
   const set=(i,x,y)=>P[i]={x:.5+(x-.5)*1.9+sw,y:.06+y*.86,visibility:1};
-  // a person facing camera; image x grows to the right; person's left side is image right
   set(0,.5,.16); set(2,.515,.145); set(5,.485,.145); set(7,.535,.155); set(8,.465,.155); set(9,.51,.19); set(10,.49,.19);
-  set(11,.585,.27); set(12,.415,.285); // left shoulder higher
+  set(11,.585,.27); set(12,.415,.285);
   set(13,.62,.4); set(14,.385,.41); set(15,.635,.52); set(16,.37,.53);
   set(17,.645,.555); set(18,.36,.565); set(19,.64,.565); set(20,.365,.575); set(21,.625,.55); set(22,.38,.56);
   set(23,.555,.53); set(24,.455,.525);
@@ -204,105 +330,87 @@ function demoPose(t){
   return P;
 }
 
-// ---------- mapping video -> screen ----------
+// ---------- canvas sizing ----------
 let W=0,H=0,DPR=1, fit={k:1,ox:0,oy:0,vw:1,vh:1};
 let bc=document.createElement('canvas'),bx=bc.getContext('2d'),gc=document.createElement('canvas'),gx=gc.getContext('2d');
-function resize(){DPR=MOBILE?1:Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=W*DPR;bc.height=H*DPR;gc.width=Math.ceil(W/6);gc.height=Math.ceil(H/6)}
-function area(){return innerWidth>=900?{w:W-370,h:H,y:0}:{w:W,h:H-120,y:0}}
-function fitTo(vw,vh){const a=area(),k=Math.min(a.w/vw,a.h/vh);return {vw,vh,k,ox:(a.w-vw*k)/2,oy:a.y+(a.h-vh*k)/2}}
-addEventListener('resize',resize); resize();
+function resize(){DPR=MOBILE?1:Math.min(devicePixelRatio||1,1.5);W=viewer.clientWidth;H=viewer.clientHeight;
+  cv.width=W*DPR;cv.height=H*DPR;bc.width=W*DPR;bc.height=H*DPR;gc.width=Math.ceil(W/6);gc.height=Math.ceil(H/6)}
+new ResizeObserver(resize).observe(viewer); resize();
+function fitTo(vw,vh){const k=Math.min(W/vw,H/vh);return {vw,vh,k,ox:(W-vw*k)/2,oy:(H-vh*k)/2}}
 const mirror=()=>facing==='user'&&!DEMO;
-function toScr(p){
-  let x=p.x*fit.vw, y=p.y*fit.vh; if(mirror()) x=fit.vw-x;
-  return V(fit.ox+x*fit.k, fit.oy+y*fit.k);
-}
+function toScr(p){let x=p.x*fit.vw, y=p.y*fit.vh; if(mirror()) x=fit.vw-x; return V(fit.ox+x*fit.k, fit.oy+y*fit.k)}
 
-// ---------- bone drawing ----------
+// ---------- bones ----------
 let BONE, FILL, LW;
 function styleSet(u){
   const b=S.bright;
-  if(S.style==='xray'){BONE=`rgba(200,235,255,${Math.min(1,.85*b)})`;FILL=`rgba(170,215,255,${.16*b})`;}
-  else{BONE=`rgba(120,108,88,${Math.min(1,.9*b)})`;FILL=`rgba(236,228,206,${Math.min(1,.92*b)})`;}
+  if(S.style==='xray'){BONE=`rgba(205,235,255,${Math.min(1,.85*b)})`;FILL=`rgba(170,215,255,${.16*b})`;}
+  else{BONE=`rgba(110,100,82,${Math.min(1,.9*b)})`;FILL=`rgba(240,233,214,${Math.min(1,.92*b)})`;}
   LW=Math.max(1,u*.012);
 }
 function shape(fn){ctx.beginPath();fn();ctx.fillStyle=FILL;ctx.fill();ctx.strokeStyle=BONE;ctx.lineWidth=LW;ctx.stroke()}
 function longBone(a,b,w){
   const d=nrm(sub(b,a)), n=perp(d), r=w*.5;
   shape(()=>{
-    const a1=add(a,mul(d,r*.6)), b1=sub(b,mul(d,r*.6)), hw=w*.28;
+    const a1=add(a,mul(d,r*.6)), b1=sub(b,mul(d,r*.6)), hw=w*.28, m=mid(a1,b1);
     ctx.moveTo(a1.x+n.x*hw,a1.y+n.y*hw);
-    ctx.quadraticCurveTo(mid(a1,b1).x+n.x*hw*.75,mid(a1,b1).y+n.y*hw*.75,b1.x+n.x*hw,b1.y+n.y*hw);
+    ctx.quadraticCurveTo(m.x+n.x*hw*.75,m.y+n.y*hw*.75,b1.x+n.x*hw,b1.y+n.y*hw);
     ctx.lineTo(b1.x-n.x*hw,b1.y-n.y*hw);
-    ctx.quadraticCurveTo(mid(a1,b1).x-n.x*hw*.75,mid(a1,b1).y-n.y*hw*.75,a1.x-n.x*hw,a1.y-n.y*hw);ctx.closePath();
+    ctx.quadraticCurveTo(m.x-n.x*hw*.75,m.y-n.y*hw*.75,a1.x-n.x*hw,a1.y-n.y*hw);ctx.closePath();
     for(const [c,s] of [[a,1],[b,-1]]) for(const k of [-1,1]){const q=add(add(c,mul(n,k*r*.42)),mul(d,s*r*.2));ctx.moveTo(q.x+r*.55,q.y);ctx.arc(q.x,q.y,r*.55,0,7)}
   });
 }
 function ell(c,rx,ry,rot,fillIt=true){ctx.beginPath();ctx.ellipse(c.x,c.y,Math.max(1,rx),Math.max(1,ry),rot,0,7);if(fillIt){ctx.fillStyle=FILL;ctx.fill()}ctx.strokeStyle=BONE;ctx.lineWidth=LW;ctx.stroke()}
 function flesh(a,b,w){ctx.strokeStyle=S.style==='xray'?'rgba(90,150,230,.10)':'rgba(255,200,170,.07)';ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
-
-const LABELS=[];
-function label(p,t,side){LABELS.push({p,t,side})}
+const LABELS=[]; function label(p,t,side){LABELS.push({p,t,side})}
 
 function drawSkeleton(P, A){
   const {u, up, sh, hp, T, spine} = A;
-  styleSet(u);
-  ctx.save();
-  
-  // soft tissue silhouette
+  styleSet(u); ctx.save();
   const fw=u*.34;
   for(const [a,b,w] of [[11,13,.55],[13,15,.45],[12,14,.55],[14,16,.45],[23,25,.95],[25,27,.6],[24,26,.95],[26,28,.6]]) if(ok(a)&&ok(b)) flesh(P[a],P[b],fw*w);
   flesh(sh,hp,u*1.05);
-  // --- skull ---
+  // skull
   const eL=P[7],eR=P[8], eM=mid(eL,eR), ed=Math.max(len(sub(eL,eR)),u*.42), ang=Math.atan2(eL.y-eR.y,eL.x-eR.x);
-  const hUp=nrm(add(up,mul(nrm(sub(P[0],eM)),0)));
-  const sc=add(eM,mul(hUp,ed*.35));
+  const hUp=up, sc=add(eM,mul(hUp,ed*.35));
   ell(sc,ed*.62,ed*.78,ang);
-  if(ok(2)&&ok(5)){for(const i of [2,5]) ell(add(P[i],mul(hUp,ed*.02)),ed*.13,ed*.11,ang,false)}
+  if(ok(2)&&ok(5)) for(const i of [2,5]) ell(add(P[i],mul(hUp,ed*.02)),ed*.13,ed*.11,ang,false);
   const nose=P[0];
   shape(()=>{const a=add(nose,mul(hUp,ed*.1)),n=perp(hUp);ctx.moveTo(a.x,a.y);const l=add(sub(nose,mul(hUp,ed*.05)),mul(n,ed*.06)),r=sub(sub(nose,mul(hUp,ed*.05)),mul(n,ed*.06));ctx.lineTo(l.x,l.y);ctx.lineTo(r.x,r.y);ctx.closePath()});
   const mM=ok(9)&&ok(10)?mid(P[9],P[10]):sub(nose,mul(hUp,ed*.2)), chin=sub(mM,mul(hUp,ed*.28));
-  const jL=add(eL,mul(hUp,-ed*.05)), jR=add(eR,mul(hUp,-ed*.05));
-  ctx.beginPath();ctx.moveTo(jL.x,jL.y);ctx.quadraticCurveTo(add(chin,mul(sub(eL,eR),.35)).x,add(chin,mul(sub(eL,eR),.35)).y,chin.x,chin.y);
-  ctx.quadraticCurveTo(add(chin,mul(sub(eR,eL),.35)).x,add(chin,mul(sub(eR,eL),.35)).y,jR.x,jR.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*1.8;ctx.stroke();
+  const jL=add(eL,mul(hUp,-ed*.05)), jR=add(eR,mul(hUp,-ed*.05)), c1=add(chin,mul(sub(eL,eR),.35)), c2=add(chin,mul(sub(eR,eL),.35));
+  ctx.beginPath();ctx.moveTo(jL.x,jL.y);ctx.quadraticCurveTo(c1.x,c1.y,chin.x,chin.y);ctx.quadraticCurveTo(c2.x,c2.y,jR.x,jR.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*1.8;ctx.stroke();
   {const n=nrm(sub(eL,eR));for(let i=-4;i<=4;i++){const p=add(mM,mul(n,i*ed*.035));ctx.beginPath();ctx.rect(p.x-ed*.014,p.y-ed*.025,ed*.028,ed*.05);ctx.strokeStyle=BONE;ctx.lineWidth=LW*.7;ctx.stroke()}}
   label(sc,'颅骨',1); label(chin,'下颌骨',-1);
-  // --- spine ---
-  spine.forEach((v,i)=>{const s=v.size; const n=perp(v.dir);
+  // spine
+  spine.forEach((v,i)=>{const s=v.size, n=perp(v.dir);
     ctx.beginPath();ctx.ellipse(v.p.x,v.p.y,s*.95,s*.5,Math.atan2(n.y,n.x),0,7);ctx.fillStyle=FILL;ctx.fill();ctx.strokeStyle=BONE;ctx.lineWidth=LW;ctx.stroke();
-    if(i>=7&&i<24){for(const k of [-1,1]){const q=add(v.p,mul(n,k*s*1.15));ctx.beginPath();ctx.moveTo(v.p.x+n.x*k*s*.9,v.p.y+n.y*k*s*.9);ctx.lineTo(q.x,q.y);ctx.stroke()}}
+    if(i>=7&&i<24) for(const k of [-1,1]){const q=add(v.p,mul(n,k*s*1.15));ctx.beginPath();ctx.moveTo(v.p.x+n.x*k*s*.9,v.p.y+n.y*k*s*.9);ctx.lineTo(q.x,q.y);ctx.stroke()}
   });
   label(spine[3].p,'颈椎',-1); label(spine[13].p,'胸椎',-1); label(spine[21].p,'腰椎',-1);
-  // --- ribs (from thoracic vertebrae T1..T12 = spine[7..18]) ---
+  // ribs
   for(let i=0;i<12;i++){
-    const v=spine[7+i], n=perp(v.dir), wid=u*(.22+.2*Math.sin(Math.min(1,(i+1)/8)*Math.PI/2)-(i>7?(i-7)*.035:0));
-    const drop=T*(.05+.012*i);
-    for(const k of [-1,1]){
-      const a=add(v.p,mul(n,k*u*.03)), c=add(add(v.p,mul(n,k*wid*1.12)),mul(v.dir,-T*.01)), e=add(add(v.p,mul(n,k*wid*.78)),mul(v.dir,-drop));
-      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,e.x,e.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*(i<10?2.2:1.6);ctx.stroke();
-    }
+    const v=spine[7+i], n=perp(v.dir), wid=u*(.22+.2*Math.sin(Math.min(1,(i+1)/8)*Math.PI/2)-(i>7?(i-7)*.035:0)), drop=T*(.05+.012*i);
+    for(const k of [-1,1]){const a=add(v.p,mul(n,k*u*.03)), c=add(add(v.p,mul(n,k*wid*1.12)),mul(v.dir,-T*.01)), e=add(add(v.p,mul(n,k*wid*.78)),mul(v.dir,-drop));
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,e.x,e.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*(i<10?2.2:1.6);ctx.stroke()}
   }
   const st0=lerp(spine[7].p,spine[18].p,.04), st1=lerp(spine[7].p,spine[18].p,.55);
   longBone(st0,st1,u*.07); label(lerp(spine[7].p,spine[18].p,.6),'肋骨',1); label(st1,'胸骨',1);
-  // --- clavicles & scapulae ---
-  for(const [s,k] of [[11,1],[12,-1]]){ if(!ok(s)) continue;
+  // clavicle + scapula
+  for(const s of [11,12]){ if(!ok(s)) continue;
     longBone(add(st0,mul(sub(P[s],st0),.08)),P[s],u*.07);
-    const n=nrm(sub(P[s],sh)); const a=add(P[s],mul(up,-T*.04)), b=add(add(sh,mul(n,u*.12)),mul(up,-T*.02)), c=add(add(sh,mul(n,u*.2)),mul(up,-T*.32));
+    const n=nrm(sub(P[s],sh)), a=add(P[s],mul(up,-T*.04)), b=add(add(sh,mul(n,u*.12)),mul(up,-T*.02)), c=add(add(sh,mul(n,u*.2)),mul(up,-T*.32));
     ctx.save();ctx.globalAlpha=.45;shape(()=>{ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath()});ctx.restore();
   }
   label(mid(st0,P[11]),'锁骨',1);
-  // --- pelvis ---
+  // pelvis
   const hL=P[23],hR=P[24], hn=nrm(sub(hL,hR)), hw=len(sub(hL,hR));
-  for(const [h,k] of [[hL,1],[hR,-1]]){
-    const c=add(add(h,mul(up,T*.13)),mul(hn,k*hw*.12));
-    ell(c,hw*.42,T*.14,Math.atan2(hn.y,hn.x)+k*.35);
-    ell(add(h,mul(up,-T*.06)),hw*.14,T*.06,0,false);
-    ell(h,u*.06,u*.06,0);
-  }
+  for(const [h,k] of [[hL,1],[hR,-1]]){ell(add(add(h,mul(up,T*.13)),mul(hn,k*hw*.12)),hw*.42,T*.14,Math.atan2(hn.y,hn.x)+k*.35);ell(add(h,mul(up,-T*.06)),hw*.14,T*.06,0,false);ell(h,u*.06,u*.06,0)}
   const sac=spine[spine.length-1];
   shape(()=>{const n=perp(up),a=add(sac.p,mul(n,hw*.2)),b=sub(sac.p,mul(n,hw*.2)),c=sub(sac.p,mul(up,T*.17));ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath()});
   {const a=add(hL,mul(up,-T*.12)),b=add(hR,mul(up,-T*.12)),c=add(mid(a,b),mul(up,-T*.05));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,b.x,b.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*2.2;ctx.stroke()}
   label(add(hR,mul(up,T*.18)),'骨盆',-1); label(sac.p,'骶骨',1);
-  // --- limbs ---
+  // limbs
   const bone=(a,b,w,t,side)=>{if(ok(a)&&ok(b)){longBone(P[a],P[b],u*w); if(t) label(lerp(P[a],P[b],.45),t,side)}};
   bone(11,13,.13,'肱骨',1); bone(12,14,.13,'',0);
   for(const [e,w] of [[13,15],[14,16]]) if(ok(e)&&ok(w)){const n=perp(nrm(sub(P[w],P[e])));for(const k of [-1,1]) longBone(add(P[e],mul(n,k*u*.025)),add(P[w],mul(n,k*u*.03)),u*.06)}
@@ -310,9 +418,8 @@ function drawSkeleton(P, A){
   bone(23,25,.2,'股骨',1); bone(24,26,.2,'股骨',-1);
   for(const k of [25,26]) if(ok(k)) ell(add(P[k],mul(up,T*.01)),u*.065,u*.075,0);
   if(ok(25)) label(P[25],'髌骨',1);
-  for(const [k,a] of [[25,27],[26,28]]) if(ok(k)&&ok(a)){const n=perp(nrm(sub(P[a],P[k])));longBone(P[k],P[a],u*.15);longBone(add(P[k],mul(n,u*.08*(k===25?1:-1))),add(P[a],mul(n,u*.06*(k===25?1:-1))),u*.05)}
-  if(ok(27)) label(lerp(P[25],P[27],.5),'胫骨 / 腓骨',1);
-  // hands & feet
+  for(const [k,a] of [[25,27],[26,28]]) if(ok(k)&&ok(a)){const n=perp(nrm(sub(P[a],P[k]))),s=k===25?1:-1;longBone(P[k],P[a],u*.15);longBone(add(P[k],mul(n,u*.08*s)),add(P[a],mul(n,u*.06*s)),u*.05)}
+  if(ok(25)&&ok(27)) label(lerp(P[25],P[27],.5),'胫骨 / 腓骨',1);
   for(const [w,ps] of [[15,[17,19,21]],[16,[18,20,22]]]) if(ok(w)) for(const f of ps){ if(!P[f]) continue;
     const d=sub(P[f],P[w]); longBone(P[w],add(P[w],mul(d,.9)),u*.035); longBone(add(P[w],mul(d,1)),add(P[w],mul(d,1.6)),u*.025)}
   for(const [a,h,t] of [[27,29,31],[28,30,32]]) if(ok(a)&&ok(t)){
@@ -321,160 +428,127 @@ function drawSkeleton(P, A){
   ctx.restore();
 }
 
-// ---------- spine model + posture analysis ----------
-const VISOK=.45;
-let P=null;
+// ---------- analysis ----------
+const VISOK=.45; let P=null;
 const ok=i=>P&&P[i]&&(P[i].visibility??1)>VISOK;
 let EMA={};
 const ema=(k,v,a=.15)=>{if(v==null||!isFinite(v)) return EMA[k]=null; EMA[k]=EMA[k]==null?v:EMA[k]+(v-EMA[k])*a; return EMA[k]};
-
 function analyze(P){
-  const need=[11,12,23,24].every(ok);
-  if(!need) return null;
-  const sh=mid(P[11],P[12]), hp=mid(P[23],P[24]), T=len(sub(sh,hp));
-  const up=nrm(sub(sh,hp)), shW=len(sub(P[11],P[12])), hipW=len(sub(P[23],P[24]));
-  const u=Math.max(shW, T*.62);
-  const ratio=shW/T;
-  const view = ratio>.45 ? 'front' : ratio<.25 ? 'side' : 'turn';
-  // tilts in screen space (y down). Positive = person's left side higher (landmark 11/23 is left).
-  const tilt=(L,R)=>{let a=deg(Math.atan2(R.y-L.y, Math.abs(L.x-R.x)));return a}; // >0: left higher
-  let shoulder=tilt(P[11],P[12]), pelvis=tilt(P[23],P[24]);
-  const headT=ok(7)&&ok(8)?tilt(P[7],P[8]):null;
-  // lateral trunk shift (shoulder centre vs pelvis centre, perpendicular to vertical), % of shoulder width
-  const shift=(sh.x-hp.x)/shW*100;
-  const lean=deg(Math.atan2(sh.x-hp.x, hp.y-sh.y));
-  // estimated lateral curve amplitude: shoulder line and pelvis line not parallel + trunk shift
-  const curve = (shoulder - pelvis) * .5 + shift * .25;
-  // legs
-  const thigh=(h,k)=>ok(h)&&ok(k)?len(sub(P[h],P[k])):null;
-  const tL=thigh(23,25), tR=thigh(24,26), sL=thigh(25,27), sR=thigh(26,28);
-  const thighDiff = tL&&tR ? (tL-tR)/((tL+tR)/2)*100 : null;
-  const shinDiff = sL&&sR ? (sL-sR)/((sL+sR)/2)*100 : null;
-  // knee alignment: signed distance of knee from hip-ankle line, toward body midline = valgus (X)
+  if(![11,12,23,24].every(ok)) return null;
+  const sh=mid(P[11],P[12]), hp=mid(P[23],P[24]), T=len(sub(sh,hp)), up=nrm(sub(sh,hp)), shW=len(sub(P[11],P[12]));
+  const u=Math.max(shW,T*.62), ratio=shW/T, view=ratio>.45?'front':ratio<.25?'side':'turn';
+  const tilt=(L,R)=>deg(Math.atan2(R.y-L.y,Math.abs(L.x-R.x)));
+  const shoulder=tilt(P[11],P[12]), pelvis=tilt(P[23],P[24]), headT=ok(7)&&ok(8)?tilt(P[7],P[8]):null;
+  const shift=(sh.x-hp.x)/shW*100, curve=(shoulder-pelvis)*.5+shift*.25;
+  const seg=(a,b)=>ok(a)&&ok(b)?len(sub(P[a],P[b])):null;
+  const tL=seg(23,25),tR=seg(24,26),sL=seg(25,27),sR=seg(26,28);
+  const thighDiff=tL&&tR?(tL-tR)/((tL+tR)/2)*100:null, shinDiff=sL&&sR?(sL-sR)/((sL+sR)/2)*100:null;
   const knee=(h,k,a)=>{ if(!(ok(h)&&ok(k)&&ok(a))) return null;
-    const d=nrm(sub(P[a],P[h])), v=sub(P[k],P[h]); const off=v.x*d.y-v.y*d.x; // cross
-    const mx=hp.x; const toward = Math.sign(mx-P[k].x)===Math.sign(-off*(1)) ? 1 : -1;
-    const lineX = P[h].x + (P[a].x-P[h].x)*((P[k].y-P[h].y)/((P[a].y-P[h].y)||1));
-    const inward = (Math.abs(P[k].x-mx) < Math.abs(lineX-mx)) ? 1 : -1;
-    const ang = deg(Math.acos(Math.max(-1,Math.min(1,(()=>{const a1=nrm(sub(P[h],P[k])),b1=nrm(sub(P[a],P[k]));return a1.x*b1.x+a1.y*b1.y})()))));
-    return inward*(180-ang); };
+    const lineX=P[h].x+(P[a].x-P[h].x)*((P[k].y-P[h].y)/((P[a].y-P[h].y)||1));
+    const inward=Math.abs(P[k].x-hp.x)<Math.abs(lineX-hp.x)?1:-1;
+    const a1=nrm(sub(P[h],P[k])),b1=nrm(sub(P[a],P[k]));
+    return inward*(180-deg(Math.acos(Math.max(-1,Math.min(1,a1.x*b1.x+a1.y*b1.y)))))};
   const kneeL=knee(23,25,27), kneeR=knee(24,26,28);
-  // side view: head forward = angle of ear->shoulder from vertical
   let headFwd=null, roundSh=null;
-  if(view==='side'){
-    const s = (P[11].visibility??1) >= (P[12].visibility??1) ? 11 : 12, e = s===11?7:8, h=s===11?23:24;
-    if(ok(e)) headFwd = Math.abs(deg(Math.atan2(P[e].x-P[s].x, P[s].y-P[e].y)));
-    if(ok(h)) roundSh = Math.abs(deg(Math.atan2(P[s].x-P[h].x, P[h].y-P[s].y)));
-  }
-  // spine points: C1..C7 (7), T1..T12 (12), L1..L5 (5), sacrum (1)
-  const eM = ok(7)&&ok(8) ? mid(P[7],P[8]) : add(sh,mul(up,T*.35));
-  const skullBase = lerp(eM, sh, .2), c7 = add(sh, mul(up, T*.06)), l5 = add(hp, mul(up, T*.12)), sacrum = add(hp, mul(up,-T*.02));
-  const cAmp = Math.max(-1,Math.min(1,(EMA.curve??curve)/12)) * u * .18;
-  const n0 = perp(up);
-  const spine=[];
+  if(view==='side'){const s=(P[11].visibility??1)>=(P[12].visibility??1)?11:12, e=s===11?7:8, h=s===11?23:24;
+    if(ok(e)) headFwd=Math.abs(deg(Math.atan2(P[e].x-P[s].x,P[s].y-P[e].y)));
+    if(ok(h)) roundSh=Math.abs(deg(Math.atan2(P[s].x-P[h].x,P[h].y-P[s].y)))}
+  const eM=ok(7)&&ok(8)?mid(P[7],P[8]):add(sh,mul(up,T*.35));
+  const skullBase=lerp(eM,sh,.2), c7=add(sh,mul(up,T*.06)), l5=add(hp,mul(up,T*.12)), sacrum=add(hp,mul(up,-T*.02));
+  const cAmp=Math.max(-1,Math.min(1,(EMA.curve??curve)/12))*u*.18, n0=perp(up), spine=[];
   for(let i=0;i<7;i++){const t=i/7;spine.push({p:lerp(skullBase,c7,t+1/14),size:u*(.045+.012*t)})}
-  for(let i=0;i<17;i++){const t=(i+.5)/17;const base=lerp(c7,l5,t);const s=Math.sin(t*Math.PI);
-    spine.push({p:add(base,mul(n0,cAmp*s)),size:u*(.06+.05*t)})}
+  for(let i=0;i<17;i++){const t=(i+.5)/17;spine.push({p:add(lerp(c7,l5,t),mul(n0,cAmp*Math.sin(t*Math.PI))),size:u*(.06+.05*t)})}
   spine.push({p:sacrum,size:u*.12});
   for(let i=0;i<spine.length;i++){const a=spine[Math.max(0,i-1)].p,b=spine[Math.min(spine.length-1,i+1)].p;spine[i].dir=nrm(sub(a,b))}
-  return {u,up,sh,hp,T,spine,view,shoulder,pelvis,headT,shift,lean,curve,thighDiff,shinDiff,kneeL,kneeR,headFwd,roundSh,
-    full:[25,26,27,28].every(ok)};
+  return {u,up,sh,hp,T,spine,view,shoulder,pelvis,headT,shift,curve,thighDiff,shinDiff,kneeL,kneeR,headFwd,roundSh,full:[25,26,27,28].every(ok)};
 }
-
-// thresholds: [mild, notable]
+const iDeg=v=>`${Math.round(Math.abs(v))}°`, pct=v=>`${Math.abs(v).toFixed(1)}%`;
 const MET=[
-  {k:'shoulder',n:'高低肩',u:'°',t:[2,4],fmt:v=>`${Math.abs(v).toFixed(1)}° ${side(v,'肩高')}`,view:'front'},
-  {k:'pelvis',n:'骨盆倾斜',u:'°',t:[2,4],fmt:v=>`${Math.abs(v).toFixed(1)}° ${side(v,'髋高')}`,view:'front'},
-  {k:'headT',n:'头部侧倾',u:'°',t:[3,6],fmt:v=>`${Math.abs(v).toFixed(1)}°`,view:'front'},
-  {k:'shift',n:'躯干侧移',u:'%',t:[4,8],fmt:v=>`${Math.abs(v).toFixed(1)}% ${v===0?'':(sideName(v>0)+'移')}`,view:'front'},
-  {k:'curve',n:'脊柱侧弯倾向',u:'',t:[3,6],fmt:v=>`${Math.abs(v).toFixed(1)} 分`,view:'front'},
-  {k:'thighDiff',n:'大腿长度差',u:'%',t:[3,6],fmt:v=>`${Math.abs(v).toFixed(1)}% ${v===0?'':sideName(v>0)+'长'}`,view:'front'},
-  {k:'shinDiff',n:'小腿长度差',u:'%',t:[3,6],fmt:v=>`${Math.abs(v).toFixed(1)}% ${v===0?'':sideName(v>0)+'长'}`,view:'front'},
-  {k:'kneeL',n:'左膝对线',u:'°',t:[5,10],fmt:knee,view:'front'},
-  {k:'kneeR',n:'右膝对线',u:'°',t:[5,10],fmt:knee,view:'front'},
-  {k:'headFwd',n:'头前伸',u:'°',t:[12,20],fmt:v=>`${v.toFixed(0)}°`,view:'side'},
-  {k:'roundSh',n:'躯干前倾',u:'°',t:[5,10],fmt:v=>`${v.toFixed(0)}°`,view:'side'},
+  {k:'shoulder',n:'高低肩',t:[2,4],fmt:v=>`${iDeg(v)} ${side(v,'肩高')}`,view:'front'},
+  {k:'pelvis',n:'骨盆倾斜',t:[2,4],fmt:v=>`${iDeg(v)} ${side(v,'髋高')}`,view:'front'},
+  {k:'headT',n:'头部侧倾',t:[3,6],fmt:v=>iDeg(v),view:'front'},
+  {k:'shift',n:'躯干侧移',t:[4,8],fmt:v=>`${pct(v)} ${Math.abs(v)<.3?'':sideName(v>0)+'移'}`,view:'front'},
+  {k:'curve',n:'躯干不对称指数',t:[3,6],fmt:v=>Math.abs(v).toFixed(1),view:'front'},
+  {k:'thighDiff',n:'大腿长度差',t:[3,6],fmt:v=>`${pct(v)} ${Math.abs(v)<.3?'':sideName(v>0)+'长'}`,view:'front'},
+  {k:'shinDiff',n:'小腿长度差',t:[3,6],fmt:v=>`${pct(v)} ${Math.abs(v)<.3?'':sideName(v>0)+'长'}`,view:'front'},
+  {k:'kneeL',n:'左膝对线',t:[5,10],fmt:kneeF,view:'front'},
+  {k:'kneeR',n:'右膝对线',t:[5,10],fmt:kneeF,view:'front'},
+  {k:'headFwd',n:'头前伸',t:[12,20],fmt:v=>iDeg(v),view:'side'},
+  {k:'roundSh',n:'躯干前倾',t:[5,10],fmt:v=>iDeg(v),view:'side'},
 ];
-function sideName(left){ // left = landmark "left"; when filmed from behind, MediaPipe still calls it left as seen facing camera -> swap
-  const l = S.shoot==='back' ? !left : left; return l?'左':'右'}
-function side(v,w){return Math.abs(v)<.3?'':sideName(v>0)+w}
-function knee(v){return Math.abs(v)<1?'正直':`${Math.abs(v).toFixed(0)}° ${v>0?'内扣（X 型）':'外开（O 型）'}`}
-function level(m,v){const a=Math.abs(v);return a>=m.t[1]?'bad':a>=m.t[0]?'warn':'ok'}
-const LV={ok:'正常',warn:'轻度',bad:'偏高'};
-
+function sideName(left){const l=S.shoot==='back'?!left:left;return l?'左':'右'}
+function side(v,w){return Math.abs(v)<.5?'':sideName(v>0)+w}
+function kneeF(v){return Math.abs(v)<1?'0°':`${iDeg(v)} ${v>0?'内扣（X 型）':'外开（O 型）'}`}
+function level(m,v){const a=Math.abs(v);return a>=m.t[1]?'err':a>=m.t[0]?'warn':'ok'}
+const LV={ok:'正常',warn:'注意',err:'明显'};
+function overall(){const c=Math.abs(EMA.curve??0),sh=Math.abs(EMA.shoulder??0),pv=Math.abs(EMA.pelvis??0);const s=c/3+sh/4+pv/4;return s>2.6?'err':s>1.4?'warn':'ok'}
+const OV={ok:['对称性良好','肩、骨盆与躯干基本对称。'],warn:['轻度不对称','检测到轻度不对称。建议背面站立复测，或进行 Adams 前屈试验。'],err:['明显不对称','检测到明显不对称。建议专科就诊，由医师进行 Adams 前屈试验与 X 光片 Cobb 角测量。']};
 let lastPanel=0;
+function viewName(v){return {front:S.shoot==='back'?'背面':'正面',side:'侧面',turn:'斜向'}[v]}
 function renderPanel(A,force){
   const now=performance.now(); if(!force&&now-lastPanel<500) return; lastPanel=now;
-  if(!A){$('view').textContent='视角：没看到人';$('metrics').innerHTML='';$('risk').textContent='站到画面里，头到脚都入镜。';return}
-  $('view').textContent='视角：'+({front:S.shoot==='back'?'背面':'正面',side:'侧面',turn:'斜着，请正对或侧对镜头'}[A.view])+(A.full?'':' · 脚没入镜');
-  const rows=MET.filter(m=>m.view===A.view||(A.view==='turn'&&m.view==='front')).map(m=>{
-    const v=EMA[m.k]; if(v==null) return `<div class="m"><span>${m.n}</span><div class="bar"></div><b class="na">看不到</b></div>`;
-    const lv=level(m,v), w=Math.min(100,Math.abs(v)/m.t[1]/1.5*100);
-    return `<div class="m"><span>${m.n}</span><div class="bar"><i style="width:${w}%;background:var(--${lv==='ok'?'ok':lv==='warn'?'warn':'bad'})"></i></div><b class="${lv}">${m.fmt(v)}</b></div>`}).join('');
-  $('metrics').innerHTML=rows;
-  let txt;
-  if(A.view==='front'){
-    const c=Math.abs(EMA.curve??0), sh=Math.abs(EMA.shoulder??0), pv=Math.abs(EMA.pelvis??0);
-    const score=c/3+sh/4+pv/4; const lv=score>2.6?'bad':score>1.4?'warn':'ok';
-    txt=`<strong style="color:var(--${lv})">脊柱侧弯风险提示：${{ok:'低',warn:'中',bad:'较高'}[lv]}</strong><br>`+
-      ({ok:'肩、骨盆和躯干基本对称。',warn:'有一些不对称。可以换背面再测一次，或请人帮你做弯腰前屈检查。',bad:'不对称比较明显。建议找医生做前屈试验，必要时拍 X 光片。'}[lv]);
-  } else if(A.view==='side') txt='侧面：看头前伸和躯干前倾。耳朵应大致在肩膀正上方。';
-  else txt='请正对（或背对）镜头站直，或者完全侧身。';
-  $('risk').innerHTML=txt;
+  if(!A){badge($('view'),'视角 —','muted');$('metrics').innerHTML='<tr><td colspan="3" class="muted">未检测到受检者</td></tr>';$('risk').textContent='受检者全身入镜后开始测量。';return}
+  badge($('view'),'视角 '+viewName(A.view)+(A.full?'':' · 足部未入镜'),A.view==='turn'||!A.full?'warn':'ok');
+  $('metrics').innerHTML=MET.filter(m=>m.view===A.view||(A.view==='turn'&&m.view==='front')).map(m=>{
+    const v=EMA[m.k]; if(v==null) return `<tr><td>${m.n}</td><td class="num muted">—</td><td class="st"><span class="badge badge-muted">不可见</span></td></tr>`;
+    const lv=level(m,v); return `<tr><td>${m.n}</td><td class="num">${m.fmt(v)}</td><td class="st"><span class="badge badge-${lv}">${LV[lv]}</span></td></tr>`}).join('');
+  $('ovr').hidden=A.view!=='front';
+  if(A.view==='front'){const lv=overall();$('risk').innerHTML=`<span class="badge badge-${lv}">${OV[lv][0]}</span> ${OV[lv][1]}`;badge($('ovr'),OV[lv][0],lv)}
+  else if(A.view==='side') $('risk').textContent='侧面视角：观察头前伸与躯干前倾。耳屏应大致位于肩峰正上方。';
+  else $('risk').textContent='视角倾斜。请受检者正对、背对或完全侧对镜头。';
 }
 
 // ---------- guides & labels ----------
 function drawGuides(P,A){
   ctx.save();ctx.setLineDash([6,6]);ctx.lineWidth=1.5;
   const line=(a,b,c)=>{ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()};
-  const col=m=>{const v=EMA[m.k];return v==null?'#8d97b3':({ok:'#57d98a',warn:'#ffb347',bad:'#ff5d73'})[level(m,v)]};
+  const col=m=>{const v=EMA[m.k];return v==null?'#9ca3af':({ok:'#2DB146',warn:'#c98a16',err:'#c0392b'})[level(m,v)]};
   if(A.view!=='side'){
     const ext=(a,b)=>{const d=mul(sub(a,b),.35);return [add(a,d),sub(b,d)]};
     line(...ext(P[11],P[12]),col(MET[0])); line(...ext(P[23],P[24]),col(MET[1]));
-    const gy=A.hp.y+A.T*1.6; line(V(A.hp.x,A.sh.y-A.T*.6),V(A.hp.x,gy),'rgba(255,255,255,.35)');
+    line(V(A.hp.x,A.sh.y-A.T*.6),V(A.hp.x,A.hp.y+A.T*1.6),'rgba(255,255,255,.4)');
     ctx.setLineDash([]);
-    for(const [h,k,a,m] of [[23,25,27,MET[7]],[24,26,28,MET[8]]]) if(ok(h)&&ok(k)&&ok(a)){line(P[h],P[a],'rgba(255,255,255,.25)');ctx.fillStyle=col(m);ctx.beginPath();ctx.arc(P[k].x,P[k].y,5,0,7);ctx.fill()}
+    for(const [h,k,a,m] of [[23,25,27,MET[7]],[24,26,28,MET[8]]]) if(ok(h)&&ok(k)&&ok(a)){line(P[h],P[a],'rgba(255,255,255,.3)');ctx.fillStyle=col(m);ctx.beginPath();ctx.arc(P[k].x,P[k].y,5,0,7);ctx.fill()}
   } else {
     const s=(P[11].visibility??1)>=(P[12].visibility??1)?11:12, e=s===11?7:8, h=s===11?23:24, a=s===11?27:28;
-    line(V(P[a]?.x??P[h].x,P[e]?.y??P[s].y-A.T*.4),V(P[a]?.x??P[h].x,(P[a]?.y??P[h].y)+10),'rgba(255,255,255,.4)');
+    const ax=ok(a)?P[a].x:P[h].x; line(V(ax,(ok(e)?P[e].y:P[s].y)-20),V(ax,(ok(a)?P[a].y:P[h].y)+10),'rgba(255,255,255,.45)');
     ctx.setLineDash([]); if(ok(e)) line(P[s],P[e],col(MET[9]));
   }
   ctx.restore();
 }
 function drawLabels(){
-  ctx.save();ctx.font='600 12px -apple-system,"PingFang SC",sans-serif';ctx.textBaseline='middle';
+  ctx.save();ctx.font='500 12px '+getComputedStyle(document.body).fontFamily;ctx.textBaseline='middle';
   const used=[];
   for(const L of LABELS){
-    const dx=(L.side>=0?1:-1)*Math.max(40,W*.06); let y=L.p.y;
-    for(const u of used) if(Math.abs(u.y-y)<16&&Math.sign(u.dx)===Math.sign(dx)) y=u.y+16;
+    const dx=(L.side>=0?1:-1)*Math.max(36,W*.07); let y=L.p.y;
+    for(const q of used) if(Math.abs(q.y-y)<18&&Math.sign(q.dx)===Math.sign(dx)) y=q.y+18;
     used.push({y,dx});
-    const x=L.p.x+dx; ctx.strokeStyle='rgba(191,230,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L.p.x,L.p.y);ctx.lineTo(x,y);ctx.stroke();
-    ctx.fillStyle='rgba(191,230,255,.95)';ctx.beginPath();ctx.arc(L.p.x,L.p.y,2.5,0,7);ctx.fill();
-    const w=ctx.measureText(L.t).width; const tx=dx>0?x+4:x-4-w;
-    ctx.fillStyle='rgba(5,8,15,.7)';ctx.fillRect(tx-4,y-9,w+8,18);ctx.fillStyle='#dff2ff';ctx.fillText(L.t,tx,y);
+    const x=L.p.x+dx; ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L.p.x,L.p.y);ctx.lineTo(x,y);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(L.p.x,L.p.y,2.5,0,7);ctx.fill();
+    const w=ctx.measureText(L.t).width, tx=dx>0?x+4:x-4-w;
+    ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.roundRect?ctx.roundRect(tx-5,y-9,w+10,18,9):ctx.rect(tx-5,y-9,w+10,18);ctx.fill();
+    ctx.fillStyle='#1f8c36';ctx.fillText(L.t,tx,y);
   }
   ctx.restore();
 }
 
-// ---------- main loop ----------
+// ---------- loop ----------
 let frames=0,lastF=performance.now();
 function frame(){
   requestAnimationFrame(frame);
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
   let raw=null;
-  if(DEMO){fit=fitTo(720,1280);raw=demoPose(performance.now()/1000);
-    ctx.fillStyle='#0b1222';ctx.fillRect(fit.ox,fit.oy,fit.vw*fit.k,fit.vh*fit.k);
-  } else if(vid.readyState>=2&&vid.videoWidth){
+  if(DEMO){fit=fitTo(720,1280);raw=demoPose(performance.now()/1000);ctx.fillStyle='#0f1612';ctx.fillRect(fit.ox,fit.oy,fit.vw*fit.k,fit.vh*fit.k)}
+  else if(vid.readyState>=2&&vid.videoWidth){
     const vw=vid.videoWidth,vh=vid.videoHeight; fit=fitTo(vw,vh); const k=fit.k;
     ctx.save(); if(mirror()){ctx.translate(fit.ox*2+vw*k,0);ctx.scale(-1,1)} ctx.drawImage(vid,fit.ox,fit.oy,vw*k,vh*k); ctx.restore();
-    ctx.fillStyle=`rgba(4,7,14,${1-S.real})`;ctx.fillRect(fit.ox,fit.oy,vw*k,vh*k);
-    if(landmarker){const ts=performance.now(); const vt=vid.currentTime;
-      if(vt!==lastVT && ts-lastTs>=detGap){lastVT=vt;lastTs=ts; try{const t0=performance.now();const r=landmarker.detectForVideo(vid,ts); lastRaw=r.landmarks&&r.landmarks[0]||null;
-        const dt=performance.now()-t0; detAvg=detAvg*.9+dt*.1; detGap=detAvg>28?60:detAvg>18?40:0}catch(e){}}
+    ctx.fillStyle=`rgba(10,18,14,${1-S.real})`;ctx.fillRect(fit.ox,fit.oy,vw*k,vh*k);
+    if(landmarker){const ts=performance.now(), vt=vid.currentTime;
+      if(vt!==lastVT&&ts-lastTs>=detGap){lastVT=vt;lastTs=ts;try{const t0=performance.now(),r=landmarker.detectForVideo(vid,ts);lastRaw=r.landmarks&&r.landmarks[0]||null;
+        detAvg=detAvg*.9+(performance.now()-t0)*.1;detGap=detAvg>28?60:detAvg>18?40:0}catch(e){}}
       raw=lastRaw}
   } else return;
   if(raw){
-    // smooth landmarks lightly
     if(!LM||LM.length!==raw.length) LM=raw.map(p=>({...p})); else raw.forEach((p,i)=>{const q=LM[i];q.x+=(p.x-q.x)*.55;q.y+=(p.y-q.y)*.55;q.visibility=p.visibility});
     P=LM.map(p=>({...toScr(p),visibility:p.visibility}));
     const A=analyze(P);
@@ -484,64 +558,67 @@ function frame(){
       const main=ctx; bx.setTransform(1,0,0,1,0,0); bx.clearRect(0,0,bc.width,bc.height); bx.setTransform(DPR,0,0,DPR,0,0);
       ctx=bx; drawSkeleton(P,A); ctx=main;
       ctx.setTransform(1,0,0,1,0,0);
-      if(S.style==='xray'){gx.clearRect(0,0,gc.width,gc.height);gx.drawImage(bc,0,0,gc.width,gc.height);
-        ctx.globalCompositeOperation='lighter';ctx.drawImage(gc,0,0,cv.width,cv.height)}
-      ctx.drawImage(bc,0,0); ctx.globalCompositeOperation='source-over'; ctx.setTransform(DPR,0,0,DPR,0,0); if(S.guides) drawGuides(P,A); if(S.labels) drawLabels();
-      status(A.full?'正在跟踪全身':'脚没入镜，退后一点',A.full?'ok':'warn');
+      if(S.style==='xray'){gx.clearRect(0,0,gc.width,gc.height);gx.drawImage(bc,0,0,gc.width,gc.height);ctx.globalCompositeOperation='lighter';ctx.drawImage(gc,0,0,cv.width,cv.height)}
+      ctx.drawImage(bc,0,0); ctx.globalCompositeOperation='source-over'; ctx.setTransform(DPR,0,0,DPR,0,0);
+      if(S.guides) drawGuides(P,A); if(S.labels) drawLabels();
+      status(A.full?'跟踪中':'足部未入镜',A.full?'ok':'warn');
       if(sampling) sampling.push(MET.map(m=>EMA[m.k]));
-    } else status('看不到肩和髋，请退后','warn');
+    } else status('未见肩部与髋部','warn');
     renderPanel(A);
-  } else if(landmarker||DEMO){status('画面里没有人','warn');renderPanel(null)}
-  frames++; const now=performance.now(); if(now-lastF>1000){$('fps').textContent=Math.round(frames*1000/(now-lastF))+' fps';frames=0;lastF=now}
+  } else if(landmarker||DEMO){status('未检测到受检者','muted');renderPanel(null)}
+  frames++; const now=performance.now(); if(now-lastF>1000){$('fps').hidden=false;$('fps').textContent=Math.round(frames*1000/(now-lastF))+' fps';frames=0;lastF=now}
 }
 
-// ---------- posture check: countdown, sample 3 s, report ----------
-let sampling=null;
+// ---------- posture check ----------
+let sampling=null, lastA=null;
+function stamp(sep){const d=new Date(),p=n=>String(n).padStart(2,'0');return sep?`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`:d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())}
 $('check').onclick=async()=>{
-  if(sampling) return; $('panel').classList.remove('min');
-  const c=$('count'); c.style.display='grid';
+  if(sampling) return; const c=$('count'); c.style.display='grid'; $('check').disabled=true;
   for(const n of [3,2,1]){c.textContent=n;await new Promise(r=>setTimeout(r,800))}
-  c.textContent='保持不动'; c.style.fontSize='44px'; sampling=[];
-  await new Promise(r=>setTimeout(r,3000));
-  c.style.display='none'; c.style.fontSize='';
-  const S0=sampling; sampling=null; if(!S0.length){status('没测到人，请全身入镜再试','bad');return}
-  const avg=MET.map((m,i)=>{const v=S0.map(r=>r[i]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null});
-  MET.forEach((m,i)=>EMA[m.k]=avg[i]);
-  renderPanel(analyze(P)||null,true);
-  cv.toBlob(b=>{lastBlob=b;lastName='体态检测-'+stamp()+'.jpg';
-    const im=new Image();im.src=URL.createObjectURL(b);
-    const rep=document.createElement('div');rep.style.cssText='text-align:left;max-width:520px;margin:12px auto 0';
-    rep.innerHTML=$('metrics').innerHTML+`<div class="risk">${$('risk').innerHTML}</div>`;
-    const box=document.createElement('div');box.append(im,rep);showSheet(box)},'image/jpeg',.9);
+  c.textContent=''; prog(0,'采样中 · 3 s'); sampling=[];
+  for(let i=1;i<=6;i++){await new Promise(r=>setTimeout(r,500));prog(i/6,'采样中 · 3 s')}
+  c.style.display='none'; prog(null); $('check').disabled=false;
+  const S0=sampling; sampling=null;
+  if(!S0.length){toast('采样期间未检测到受检者。请确认全身入镜后重试。','warn');return}
+  MET.forEach((m,i)=>{const v=S0.map(r=>r[i]).filter(x=>x!=null);EMA[m.k]=v.length?v.reduce((a,b)=>a+b)/v.length:null});
+  const A=analyze(P); renderPanel(A,true);
+  const view=A?A.view:'front', lv=overall(), rows=MET.filter(m=>m.view===view||(view==='turn'&&m.view==='front'));
+  const lines=rows.map(m=>{const v=EMA[m.k];return v==null?`- ${m.n}：不可见`:`- ${m.n}：${m.fmt(v)}（${LV[level(m,v)]}）`}).join('\n');
+  const rep=`## 患者信息 / Patient\n${pidText()}\n\n## 影像采集 / Acquisition\n手机摄像头实时视频 · ${viewName(view)}视角 · 采样 3s · ${S0.length} 帧 · ${stamp(true)}\n\n## 形态学观察 / Morphology (initial impressions only)\n${lines}\n- 整体：${OV[lv][0]}。${OV[lv][1]}\n- 本工具不测量 Cobb 角。Cobb 角分级（SRS）需依据 X 光片：10°–25° 轻度，25°–45° 中度，> 45° 重度。\n\n## 免责声明 / Disclaimer\n${DISCLAIMER}`;
+  $('report').textContent=rep; $('copyRep').disabled=false;
+  HIST.unshift({pid:pidText(),time:stamp(true),kind:lv,label:OV[lv][0]}); HIST=HIST.slice(0,20);
+  try{localStorage.setItem('ca_hist',JSON.stringify(HIST))}catch(e){} drawHist();
+  toast('已生成分析报告。');
+  cv.toBlob(b=>{lastBlob=b;lastName='体态检测-'+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showDlg('检测截图',im)},'image/jpeg',.9);
 };
+$('copyRep').onclick=async()=>{try{await navigator.clipboard.writeText($('report').textContent);toast('报告已复制。')}catch(e){toast('无法复制，请长按报告文本手动复制。','warn')}};
 
 // ---------- record & photo ----------
 let rec=null,chunks=[],recStart=0,timer=null,lastBlob=null,lastName='';
 function pickType(){for(const m of ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm']) if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m)) return m; return ''}
 $('shot').onclick=()=>{
   if(rec){rec.stop();return}
-  if(!window.MediaRecorder||!cv.captureStream){status('这个浏览器不支持录像','bad');return}
+  if(!window.MediaRecorder||!cv.captureStream){toast('当前浏览器不支持录像。','warn');return}
   const type=pickType(); chunks=[];
-  rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type,videoBitsPerSecond:6e6}:{});
+  rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type,videoBitsPerSecond:5e6}:{});
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  rec.onstop=()=>{clearInterval(timer);$('rec').classList.remove('on');$('shot').classList.remove('on');
-    const mt=rec.mimeType||type||'video/webm';rec=null;lastBlob=new Blob(chunks,{type:mt});lastName='透视-'+stamp()+(mt.includes('mp4')?'.mp4':'.webm');
-    const v=document.createElement('video');v.src=URL.createObjectURL(lastBlob);v.controls=true;v.playsInline=true;v.loop=true;showSheet(v);v.play().catch(()=>{})};
-  rec.start(500);recStart=Date.now();$('rec').classList.add('on');$('shot').classList.add('on');
+  rec.onstop=()=>{clearInterval(timer);$('rec').hidden=true;$('shot').textContent='录像';$('shot').classList.remove('rec-on');
+    const mt=rec.mimeType||type||'video/webm';rec=null;lastBlob=new Blob(chunks,{type:mt});lastName='体态-'+stamp()+(mt.includes('mp4')?'.mp4':'.webm');
+    const v=document.createElement('video');v.src=URL.createObjectURL(lastBlob);v.controls=true;v.playsInline=true;v.loop=true;showDlg('录像预览',v);v.play().catch(()=>{})};
+  rec.start(500);recStart=Date.now();$('rec').hidden=false;$('shot').textContent='停止录像';$('shot').classList.add('rec-on');
   timer=setInterval(()=>{const s=(Date.now()-recStart)/1000|0;$('rec').textContent='● '+String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},250);
 };
-$('snap').onclick=()=>cv.toBlob(b=>{lastBlob=b;lastName='透视-'+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showSheet(im)},'image/jpeg',.92);
-function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())}
-function showSheet(el){$('media').replaceChildren(el);$('sheet').style.display='grid'}
-$('close').onclick=()=>$('sheet').style.display='none';
+$('snap').onclick=()=>cv.toBlob(b=>{lastBlob=b;lastName='体态-'+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showDlg('照片预览',im)},'image/jpeg',.92);
+function showDlg(t,el){$('dlgTitle').textContent=t;$('media').replaceChildren(el);const d=$('dlg');if(d.showModal){if(!d.open)d.showModal()}else d.setAttribute('open','')}
+$('close').onclick=()=>{const d=$('dlg');d.close?d.close():d.removeAttribute('open')};
 $('save').onclick=async()=>{if(!lastBlob)return;const f=new File([lastBlob],lastName,{type:lastBlob.type});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=lastName;document.body.append(a);a.click();a.remove()};
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=lastName;document.body.append(a);a.click();a.remove();toast('已保存。')};
 
-if(DEMO){$('intro').style.display='none';S.shoot='front';sync()}
-status(DEMO?'演示模式（假人）':'点按钮打开摄像头');
+if(DEMO){$('empty').style.display='none';S.shoot='front';sync();for(const id of ['snap','shot','check']) $(id).disabled=false;badge($('health'),'演示模式','muted')}
+status(DEMO?'演示':'未开始');
 frame();
-if(!DEMO) loadModel().catch(e=>status('模型下载失败，请检查网络后刷新','bad'));
+if(!DEMO) loadModel().catch(()=>{badge($('health'),'模型加载失败','err');toast('人体识别模型下载失败。请检查网络后刷新。','err')});
 }
 </script>
 </body>
