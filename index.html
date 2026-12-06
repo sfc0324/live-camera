@@ -92,6 +92,7 @@ video{display:none}
 .volumes th,.volumes td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
 .volumes th{color:var(--muted);font-weight:500;font-size:12px}
 .volumes td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+.volumes td:first-child{min-width:6.5em}
 .volumes td.st{text-align:right;width:1%}
 /* kv + form */
 .kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:0;font-size:13px}
@@ -104,6 +105,8 @@ video{display:none}
 .range{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;margin-top:8px}
 .range input{flex:1;max-width:58%;accent-color:var(--bamboo)}
 .seg{display:flex;gap:6px}
+.seg .btn{white-space:nowrap}
+@media(max-width:520px){.brand-sub{display:none}#health{display:none}}
 /* report */
 .report-output{font-size:13px;line-height:1.6;background:#fafdfb;border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;max-height:320px;overflow:auto;white-space:pre-wrap;width:100%;margin:0;font-family:var(--font)}
 .disclaimer{border-left:3px solid var(--warning);background:#fff8e8;padding:12px 14px;border-radius:var(--radius-sm);font-size:13px;margin:10px 0 0}
@@ -132,37 +135,37 @@ footer.site .latin{color:var(--bamboo-deep)}
     <img src="data:image/png;base64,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" alt="Cobb Angels" class="brand-img">
     <div class="brand-text">
       <div class="brand-title">一脊一竹 <span class="latin">· Cobb Angels</span></div>
-      <div class="brand-sub">体态实时筛查 · 手机摄像头</div>
+      <div class="brand-sub" data-en="Live posture screening · Phone camera">体态实时筛查 · 手机摄像头</div>
     </div>
   </div>
-  <div class="topbar-actions"><span class="badge badge-muted" id="health">模型未加载</span></div>
+  <div class="topbar-actions"><span class="badge badge-muted" id="health" data-en="Model not loaded">模型未加载</span><div class="seg" id="langSeg"><button class="btn btn-ghost btn-sm" data-v="zh">中文</button><button class="btn btn-ghost btn-sm" data-v="en">EN</button></div></div>
 </header>
 
 <main class="layout">
   <aside class="col col-left">
     <section class="card o4">
-      <h2>采集</h2>
-      <p class="muted" style="margin:0 0 10px;font-size:12px">受检者离手机 2–3 m，头到脚完整入镜。查看侧弯时背对镜头站直。</p>
+      <h2 data-en="Capture">采集</h2>
+      <p class="muted" style="margin:0 0 10px;font-size:12px" data-en="Put the person 2–3 m from the phone. The full body must be in view, head to feet. To see a lateral curve, the person stands straight with the back to the camera.">受检者离手机 2–3 m，头到脚完整入镜。查看侧弯时背对镜头站直。</p>
       <div class="viewer-actions">
-        <button class="btn btn-primary" id="startBack">打开后置摄像头</button>
-        <button class="btn btn-ghost" id="startFront">前置摄像头</button>
-        <button class="btn btn-ghost" id="flip" disabled>切换镜头</button>
+        <button class="btn btn-primary" id="startBack" data-en="Open rear camera">打开后置摄像头</button>
+        <button class="btn btn-ghost" id="startFront" data-en="Front camera">前置摄像头</button>
+        <button class="btn btn-ghost" id="flip" disabled data-en="Switch camera">切换镜头</button>
       </div>
-      <div class="range" style="margin-top:12px"><span>拍摄朝向</span>
-        <div class="seg" id="facingSeg"><button class="btn btn-ghost btn-sm" data-v="front">正面</button><button class="btn btn-ghost btn-sm" data-v="back">背面</button></div></div>
+      <div class="range" style="margin-top:12px"><span data-en="Person faces">拍摄朝向</span>
+        <div class="seg" id="facingSeg"><button class="btn btn-ghost btn-sm" data-v="front" data-en="Camera">正面</button><button class="btn btn-ghost btn-sm" data-v="back" data-en="Away">背面</button></div></div>
     </section>
     <section class="card o7">
-      <h2>当前受检者</h2>
+      <h2 data-en="Current patient">当前受检者</h2>
       <div class="form-grid">
-        <label>姓名首字母<input id="pIni" maxlength="4" placeholder="ZS" autocomplete="off"></label>
-        <label>性别<select id="pSex"><option value="U">未填</option><option value="F">女</option><option value="M">男</option></select></label>
-        <label>年龄<input id="pAge" inputmode="numeric" maxlength="3" placeholder="??"></label>
-        <label>编号<input id="pId" maxlength="16" placeholder="0001" autocomplete="off"></label>
+        <label><span data-en="Initials">姓名首字母</span><input id="pIni" maxlength="4" placeholder="ZS" autocomplete="off"></label>
+        <label><span data-en="Sex">性别</span><select id="pSex"><option value="U" data-en="Unknown">未填</option><option value="F" data-en="Female">女</option><option value="M" data-en="Male">男</option></select></label>
+        <label><span data-en="Age">年龄</span><input id="pAge" inputmode="numeric" maxlength="3" placeholder="??"></label>
+        <label><span data-en="ID">编号</span><input id="pId" maxlength="16" placeholder="0001" autocomplete="off"></label>
       </div>
       <span class="patient-id" id="pid">??-U-??Y ID —</span>
     </section>
     <section class="card o8">
-      <div class="card-head"><h2>检测记录</h2><button class="btn btn-ghost btn-sm" id="clearHist">清空</button></div>
+      <div class="card-head"><h2 data-en="Check history">检测记录</h2><button class="btn btn-ghost btn-sm" id="clearHist" data-en="Clear">清空</button></div>
       <ul class="hist" id="hist"></ul>
     </section>
   </aside>
@@ -170,59 +173,59 @@ footer.site .latin{color:var(--bamboo-deep)}
   <section class="col col-center">
     <div class="viewer-toolbar o1">
       <div class="structure-toggles">
-        <label class="chip"><input type="checkbox" id="tXray"><span class="chip-dot" style="background:#7fb6e6"></span>X 光</label>
-        <label class="chip"><input type="checkbox" id="labels"><span class="chip-dot" style="background:var(--bamboo)"></span>骨骼名称</label>
-        <label class="chip"><input type="checkbox" id="guides"><span class="chip-dot" style="background:var(--warning)"></span>测量线</label>
+        <label class="chip"><input type="checkbox" id="tXray"><span class="chip-dot" style="background:#7fb6e6"></span><span data-en="X-ray">X 光</span></label>
+        <label class="chip"><input type="checkbox" id="labels"><span class="chip-dot" style="background:var(--bamboo)"></span><span data-en="Labels">显示标注</span></label>
+        <label class="chip"><input type="checkbox" id="guides"><span class="chip-dot" style="background:var(--warning)"></span><span data-en="Guide lines">测量线</span></label>
       </div>
       <div class="viewer-actions">
-        <button class="btn btn-ghost" id="snap" disabled>拍照</button>
-        <button class="btn btn-ghost" id="shot" disabled>录像</button>
-        <button class="btn btn-primary" id="check" disabled>开始体态检测</button>
+        <button class="btn btn-ghost" id="snap" disabled data-en="Photo">拍照</button>
+        <button class="btn btn-ghost" id="shot" disabled data-en="Record">录像</button>
+        <button class="btn btn-primary" id="check" disabled data-en="Start posture check">开始体态检测</button>
       </div>
     </div>
     <div class="viewer o2" id="viewer">
       <canvas id="cv"></canvas>
-      <div class="overlay"><span class="badge badge-muted" id="status">未开始</span><span class="badge badge-muted" id="ovr" hidden></span><span class="badge badge-err" id="rec" hidden>● 00:00</span><span class="badge badge-muted" id="fps" hidden>-- fps</span></div>
+      <div class="overlay"><span class="badge badge-muted" id="status" data-en="Not started">未开始</span><span class="badge badge-muted" id="ovr" hidden></span><span class="badge badge-err" id="rec" hidden>● 00:00</span><span class="badge badge-muted" id="fps" hidden>-- fps</span></div>
       <div class="vstate" id="empty">
-        <p class="drop-title">实时体态视图</p>
-        <p class="drop-sub">打开摄像头后，骨骼会叠加在受检者身上，右侧同步显示测量。</p>
-        <div class="actions"><button class="btn btn-primary" id="startEmpty">打开摄像头</button><a class="btn btn-ghost" href="#demo" id="demoLink">查看演示</a></div>
+        <p class="drop-title" data-en="Live posture view">实时体态视图</p>
+        <p class="drop-sub" data-en="Open the camera. The skeleton shows on the person. The measurements show next to the view.">打开摄像头后，骨骼会叠加在受检者身上，右侧同步显示测量。</p>
+        <div class="actions"><button class="btn btn-primary" id="startEmpty" data-en="Open camera">打开摄像头</button><a class="btn btn-ghost" href="#demo" id="demoLink" data-en="View demo">查看演示</a></div>
       </div>
       <div id="count"></div>
-      <div class="progress" id="prog"><div class="progress-track"><div class="progress-fill" id="progFill"></div></div><p class="progress-stage" id="progText">正在下载人体识别模型…</p></div>
+      <div class="progress" id="prog"><div class="progress-track"><div class="progress-fill" id="progFill"></div></div><p class="progress-stage" id="progText" data-en="Downloading the body model…">正在下载人体识别模型…</p></div>
     </div>
   </section>
 
   <aside class="col col-right">
     <section class="card o3">
-      <div class="card-head"><h2>测量</h2><span class="badge badge-muted" id="view">视角 —</span></div>
-      <table class="volumes"><thead><tr><th>项目</th><th style="text-align:right">数值</th><th style="text-align:right">状态</th></tr></thead><tbody id="metrics"><tr><td colspan="3" class="muted">尚无数据</td></tr></tbody></table>
-      <p id="risk" style="margin:10px 0 0;font-size:13px">受检者全身入镜后开始测量。</p>
+      <div class="card-head"><h2 data-en="Measurements">测量</h2><span class="badge badge-muted" id="view" data-en="View —">视角 —</span></div>
+      <table class="volumes"><thead><tr><th data-en="Item">项目</th><th style="text-align:right" data-en="Value">数值</th><th style="text-align:right" data-en="Status">状态</th></tr></thead><tbody id="metrics"><tr><td colspan="3" class="muted" data-en="No data yet">尚无数据</td></tr></tbody></table>
+      <p id="risk" style="margin:10px 0 0;font-size:13px" data-en="Measurement starts when the full body is in view.">受检者全身入镜后开始测量。</p>
     </section>
     <section class="card o5">
-      <h2>参数</h2>
-      <div class="range"><label for="real">原始画面透出</label><input id="real" type="range" min="0" max="1" step="0.01"></div>
-      <div class="range"><label for="bright">骨骼亮度</label><input id="bright" type="range" min="0.4" max="2" step="0.01"></div>
-      <div class="range"><label for="amp">侧弯显示放大 <span class="muted" id="ampv"></span></label><input id="amp" type="range" min="1" max="3" step="0.1"></div>
-      <div class="form-grid" style="margin:10px 0 0;grid-template-columns:1fr"><label>脊柱弯型显示<select id="ctype"><option value="auto">自动（按体表信号估计）</option><option value="mt">示意：C 型胸弯</option><option value="tl">示意：C 型胸腰弯</option><option value="l">示意：C 型腰弯</option><option value="st">示意：S 型双弯（胸弯为主）</option><option value="sl">示意：S 型双弯（腰弯为主）</option></select></label></div>
-      <p class="muted" style="font-size:12px;margin:6px 0 0">放大和“示意”只改变画面中的脊柱，测量表数值不变。</p>
+      <h2 data-en="Parameters">参数</h2>
+      <div class="range"><label for="real" data-en="Camera image">原始画面透出</label><input id="real" type="range" min="0" max="1" step="0.01"></div>
+      <div class="range"><label for="bright" data-en="Bone brightness">骨骼亮度</label><input id="bright" type="range" min="0.4" max="2" step="0.01"></div>
+      <div class="range"><label for="amp"><span data-en="Curve display gain">侧弯显示放大</span> <span class="muted" id="ampv"></span></label><input id="amp" type="range" min="1" max="3" step="0.1"></div>
+      <div class="form-grid" style="margin:10px 0 0;grid-template-columns:1fr"><label><span data-en="Spine curve display">脊柱弯型显示</span><select id="ctype"><option value="auto" data-en="Auto (estimate from body signs)">自动（按体表信号估计）</option><option value="mt" data-en="Example: C-curve, thoracic">示意：C 型胸弯</option><option value="tl" data-en="Example: C-curve, thoracolumbar">示意：C 型胸腰弯</option><option value="l" data-en="Example: C-curve, lumbar">示意：C 型腰弯</option><option value="st" data-en="Example: S-curve, thoracic major">示意：S 型双弯（胸弯为主）</option><option value="sl" data-en="Example: S-curve, lumbar major">示意：S 型双弯（腰弯为主）</option></select></label></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0" data-en="The gain and the examples change only the spine in the image. The measurement values do not change.">放大和“示意”只改变画面中的脊柱，测量表数值不变。</p>
     </section>
     <section class="card o6">
-      <div class="card-head"><h2>分析报告</h2><button class="btn btn-ghost btn-sm" id="copyRep" disabled>复制</button></div>
-      <pre class="report-output" id="report">点击“开始体态检测”，采样 3 s 后生成报告。</pre>
-      <div class="disclaimer">⚠ 本应用为初筛 / 辅助工具，不构成医学诊断。AI 生成的结果仅供可视化与流程参考，临床决策须由有资质的医师人工复核后做出。</div>
+      <div class="card-head"><h2 data-en="Analysis report">分析报告</h2><button class="btn btn-ghost btn-sm" id="copyRep" disabled data-en="Copy">复制</button></div>
+      <pre class="report-output" id="report" data-en="Push “Start posture check”. The report is made after 3 s of sampling.">点击“开始体态检测”，采样 3 s 后生成报告。</pre>
+      <div class="disclaimer" data-en="⚠ This tool provides screening / workflow assistance and is not a medical diagnosis. AI-generated outputs are for visualization only; clinical decisions must be made by a qualified clinician after manual review.">⚠ 本应用为初筛 / 辅助工具，不构成医学诊断。AI 生成的结果仅供可视化与流程参考，临床决策须由有资质的医师人工复核后做出。</div>
     </section>
   </aside>
 </main>
-<footer class="site">Cobb Angels · 一脊一竹 · <span class="latin">One Spine, One Bamboo</span> · 画面仅在本机处理，不上传<br>Anatomy models: BodyParts3D 4.0, © The Database Center for Life Science (DBCLS), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. 网格经 Human Atlas / Dagno 简化；本站将骨骼渲染为 X 光贴图并按人体姿态变形。<a href="https://github.com/sfc0324/live-camera/blob/main/ATTRIBUTION.md">来源与改动</a></footer>
+<footer class="site">Cobb Angels · 一脊一竹 · <span class="latin">One Spine, One Bamboo</span> · <span data-en="Video stays on this device. It is not uploaded.">画面仅在本机处理，不上传</span><br>Anatomy models: BodyParts3D 4.0, © The Database Center for Life Science (DBCLS), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <span data-en="Meshes simplified by Human Atlas / Dagno. This site renders the bones as X-ray images and moves them with the body pose.">网格经 Human Atlas / Dagno 简化；本站将骨骼渲染为 X 光贴图并按人体姿态变形。</span> <a href="https://github.com/sfc0324/live-camera/blob/main/ATTRIBUTION.md" data-en="Sources and changes">来源与改动</a></footer>
 
 <video id="vid" playsinline muted autoplay></video>
 <div id="toasts" aria-live="polite"></div>
 <dialog id="dlg">
-  <h2 id="dlgTitle" style="margin-bottom:10px">预览</h2>
+  <h2 id="dlgTitle" style="margin-bottom:10px">Preview</h2>
   <div id="media"></div>
-  <p class="muted" style="font-size:12px;margin:0">iPhone：点“保存”，再选“存储视频”或“存储图像”。</p>
-  <div class="dlg-actions"><button class="btn btn-ghost" id="close">关闭</button><button class="btn btn-primary" id="save">保存</button></div>
+  <p class="muted" style="font-size:12px;margin:0" data-en="iPhone: push “Save”, then select “Save Video” or “Save Image”.">iPhone：点“保存”，再选“存储视频”或“存储图像”。</p>
+  <div class="dlg-actions"><button class="btn btn-ghost" id="close" data-en="Close">关闭</button><button class="btn btn-primary" id="save" data-en="Save">保存</button></div>
 </dialog>
 
 <script>
@@ -235,10 +238,16 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 const DEMO = location.hash === '#demo';
 const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 let handLm=null, handRaw=[], HS=[], handTick=0, handAvg=12;
-const DISCLAIMER = '⚠ 本应用为初筛 / 辅助工具，不构成医学诊断。AI 生成的结果仅供可视化与流程参考，临床决策须由有资质的医师人工复核后做出。';
+const DISCLAIMER_ZH = '⚠ 本应用为初筛 / 辅助工具，不构成医学诊断。AI 生成的结果仅供可视化与流程参考，临床决策须由有资质的医师人工复核后做出。';
+const DISCLAIMER_EN = '⚠ This tool provides screening / workflow assistance and is not a medical diagnosis. AI-generated outputs are for visualization only; clinical decisions must be made by a qualified clinician after manual review.';
+const L=(zh,en)=>S.lang==='en'?en:zh;
+const OVT={ok:[['对称性良好','肩、骨盆与躯干基本对称。'],['Good symmetry','The shoulders, pelvis and trunk are almost symmetrical.']],
+  warn:[['轻度不对称','检测到轻度不对称。建议背面站立复测，或进行 Adams 前屈试验。'],['Small asymmetry','The check found a small asymmetry. Do the check again from the back, or do an Adams forward bend test.']],
+  err:[['明显不对称','检测到明显不对称。建议专科就诊，由医师进行 Adams 前屈试验与 X 光片 Cobb 角测量。'],['Large asymmetry','The check found a large asymmetry. See a spine specialist. The clinician can do an Adams forward bend test and measure the Cobb angle on an X-ray.']]};
+const OV=new Proxy({},{get:(_,k)=>OVT[k]&&OVT[k][S.lang==='en'?1:0]});
 
 // ---------- settings ----------
-const S = {style:'xray', real:.3, bright:1, labels:true, guides:true, shoot:'back', amp:2, curveType:'auto'};
+const S = {style:'xray', real:.3, bright:1, labels:true, guides:true, shoot:'back', amp:2, curveType:'auto', lang:(navigator.language||'').startsWith('zh')?'zh':'en'};
 try{Object.assign(S, JSON.parse(localStorage.getItem('ca_posture')||'{}'))}catch(e){}
 const save = () => {try{localStorage.setItem('ca_posture', JSON.stringify(S))}catch(e){}};
 function sync(){
@@ -246,6 +255,7 @@ function sync(){
   for(const b of $('facingSeg').children){const on=b.dataset.v===S.shoot;b.className='btn btn-sm '+(on?'btn-primary':'btn-ghost')}
   $('real').value=S.real; $('amp').value=S.amp; $('ctype').value=S.curveType; $('ampv').textContent=S.amp.toFixed(1)+'×'; $('bright').value=S.bright; $('labels').checked=S.labels; $('guides').checked=S.guides;
 }
+for(const b of $('langSeg').children) b.onclick=()=>{S.lang=b.dataset.v;save();applyLang();if(rec)$('shot').textContent=L('停止录像','Stop')};
 $('tXray').onchange=e=>{S.style=e.target.checked?'xray':'solid';save()};
 for(const b of $('facingSeg').children) b.onclick=()=>{S.shoot=b.dataset.v;save();sync();EMA={}};
 $('real').oninput=e=>{S.real=+e.target.value;save()};
@@ -254,8 +264,17 @@ $('amp').oninput=e=>{S.amp=+e.target.value;save();$('ampv').textContent=S.amp.to
 $('bright').oninput=e=>{S.bright=+e.target.value;save()};
 $('labels').onchange=e=>{S.labels=e.target.checked;save()};
 $('guides').onchange=e=>{S.guides=e.target.checked;save()};
+function applyLang(){
+  document.documentElement.lang=S.lang==='en'?'en':'zh-CN';
+  document.title=L('一脊一竹 · 体态实时筛查','Cobb Angels · Live posture screening');
+  for(const el of document.querySelectorAll('[data-en]')){if(el.dataset.zh==null)el.dataset.zh=el.textContent;el.textContent=S.lang==='en'?el.dataset.en:el.dataset.zh}
+  for(const b of $('langSeg').children){b.className='btn btn-sm '+(b.dataset.v===S.lang?'btn-primary':'btn-ghost')}
+  for(const id of ['health','status','view','ovr']){const el=$(id);if(el._t)badge(el,el._t,el._k)}
+  drawHist(); lastPanel=0;
+  if(!rec)$('shot').textContent=L('录像','Record'); else $('shot').textContent=L('停止录像','Stop');
+}
 sync();
-function badge(el,t,kind){el.textContent=t;el.className='badge badge-'+kind}
+function badge(el,t,kind){el._t=t;el._k=kind;el.textContent=Array.isArray(t)?L(t[0],t[1]):t;el.className='badge badge-'+kind}
 function status(t,kind){badge($('status'),t,kind||'muted')}
 function toast(t,kind){const d=document.createElement('div');d.className='toast'+(kind?' toast-'+kind:'');d.textContent=t;$('toasts').append(d);setTimeout(()=>d.remove(),4200)}
 function prog(p,t){$('prog').style.display=p==null?'none':'flex';if(p!=null){$('progFill').style.width=(p*100)+'%';$('progText').textContent=t}}
@@ -273,9 +292,9 @@ for(const id of ['pIni','pSex','pAge','pId']) $(id).addEventListener('input',upd
 let HIST=[]; try{HIST=JSON.parse(localStorage.getItem('ca_hist')||'[]')}catch(e){}
 function drawHist(){
   $('hist').innerHTML='';
-  if(!HIST.length){const li=document.createElement('li');li.className='muted';li.textContent='尚无记录';$('hist').append(li);return}
+  if(!HIST.length){const li=document.createElement('li');li.className='muted';li.textContent=L('尚无记录','No checks yet');$('hist').append(li);return}
   for(const h of HIST.slice(0,8)){const li=document.createElement('li');const a=document.createElement('span');a.textContent=h.pid;
-    const t=document.createElement('time');t.textContent=h.time;const b=document.createElement('span');b.className='badge badge-'+h.kind;b.textContent=h.label;
+    const t=document.createElement('time');t.textContent=h.time;const b=document.createElement('span');b.className='badge badge-'+h.kind;b.textContent=OV[h.kind]?OV[h.kind][0]:h.label;
     const l=document.createElement('div');l.style.cssText='display:flex;flex-direction:column';l.append(a,t);li.append(l,b);$('hist').append(li)}
 }
 $('clearHist').onclick=()=>{HIST=[];try{localStorage.setItem('ca_hist','[]')}catch(e){}drawHist()};
@@ -292,7 +311,7 @@ let facing='environment', stream=null, landmarker=null, lastTs=-1, lastVT=-1, la
 let modelP=null;
 function loadModel(){ if(DEMO) return Promise.resolve(); return modelP||(modelP=_load().catch(e=>{modelP=null;throw e})) }
 async function _load(){
-  badge($('health'),'模型加载中','muted');
+  badge($('health'),['模型加载中','Loading model'],'muted');
   const vision = await import(MP + '/vision_bundle.mjs');
   const files = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
   const mk = d => vision.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1,
@@ -301,11 +320,11 @@ async function _load(){
   const mkH = d => vision.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:HAND_MODEL,delegate:d},runningMode:'VIDEO',numHands:2,
     minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
   (async()=>{try{handLm=await mkH('GPU')}catch(e){try{handLm=await mkH('CPU')}catch(e2){}}})();
-  badge($('health'),'模型就绪','ok');
+  badge($('health'),['模型就绪','Model ready'],'ok');
 }
 async function start(f){
   facing=f;
-  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){toast('需要通过 https 地址打开，浏览器才允许使用摄像头。','err');return}
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){toast(L('需要通过 https 地址打开，浏览器才允许使用摄像头。','Open this page from an https address. Then the browser lets the page use the camera.'),'err');return}
   if(stream) stream.getTracks().forEach(t=>t.stop());
   try{
     stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}});
@@ -313,10 +332,10 @@ async function start(f){
     $('empty').style.display='none';
     if(facing==='user'){S.shoot='front';save();sync()}
     for(const id of ['flip','snap','shot','check']) $(id).disabled=false;
-    if(!landmarker){prog(.35,'正在下载人体识别模型…');let p=.35;const t=setInterval(()=>{p=Math.min(.92,p+.05);if(!landmarker)prog(p,'正在下载人体识别模型…')},400);
-      try{await loadModel()}finally{clearInterval(t);prog(1,'模型就绪');setTimeout(()=>prog(null),500)}}
+    if(!landmarker){prog(.35,L('正在下载人体识别模型…','Downloading the body model…'));let p=.35;const t=setInterval(()=>{p=Math.min(.92,p+.05);if(!landmarker)prog(p,L('正在下载人体识别模型…','Downloading the body model…'))},400);
+      try{await loadModel()}finally{clearInterval(t);prog(1,L('模型就绪','Model ready'));setTimeout(()=>prog(null),500)}}
   }catch(e){
-    toast(e.name==='NotAllowedError'?'摄像头权限被拒绝。请在浏览器设置中允许本网站使用摄像头，然后刷新。':'无法打开摄像头或模型：'+e.message,'err');
+    toast(e.name==='NotAllowedError'?L('摄像头权限被拒绝。请在浏览器设置中允许本网站使用摄像头，然后刷新。','Camera access is blocked. Allow this site to use the camera in the browser settings. Then reload the page.'):L('无法打开摄像头或模型：','Cannot open the camera or the model: ')+e.message,'err');
   }
 }
 $('startBack').onclick=()=>start('environment');
@@ -357,7 +376,7 @@ let BJ=null, ATL={};
   for(const [k,col] of [['xray','#dcefff'],['solid','#efe4c8']]){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');
     x.drawImage(img,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);ATL[k]=c}
   BJ=j;
-}catch(e){toast('骨骼模型加载失败。请检查网络后刷新。','err')}})();
+}catch(e){toast(L('骨骼模型加载失败。请检查网络后刷新。','The bone images did not load. Check the network and reload the page.'),'err')}})();
 const AN=k=>BJ.anchors[k];
 // model point (u,v) in metres, v up. s=±1 horizontal reflection. Returns affine [a,b,c,d,e,f]: sx=a*u+c*v+e, sy=b*u+d*v+f
 function simM(p1,p2,q1,q2,s){
@@ -418,10 +437,10 @@ function drawSkeleton(P, A, hands=[]){
       sprite('foot'+k+sfx,Mfo)}
   }
   // spine
-  const L=len(sub(l5,c7))||1, axis=[], offAt=t=>CM?curveOff(CM,t):0;
+  const Ls=len(sub(l5,c7))||1, axis=[], offAt=t=>CM?curveOff(CM,t):0;
   VERT.forEach((v,i)=>{const c=apply(Mt,uv('c_'+v)); let off=V(0,0), M=Mt;
-    if(i>=7&&CM){const t=Math.max(0,Math.min(1,len(sub(c,c7))/L)), o=offAt(t);off=mul(n0,o);
-      const th=-Math.atan((offAt(Math.min(1,t+.02))-offAt(Math.max(0,t-.02)))/(.04*L)), co=Math.cos(th), si=Math.sin(th);
+    if(i>=7&&CM){const t=Math.max(0,Math.min(1,len(sub(c,c7))/Ls)), o=offAt(t);off=mul(n0,o);
+      const th=-Math.atan((offAt(Math.min(1,t+.02))-offAt(Math.max(0,t-.02)))/(.04*Ls)), co=Math.cos(th), si=Math.sin(th);
       M=[co*Mt[0]-si*Mt[1],si*Mt[0]+co*Mt[1],co*Mt[2]-si*Mt[3],si*Mt[2]+co*Mt[3],co*(Mt[4]-c.x)-si*(Mt[5]-c.y)+c.x,si*(Mt[4]-c.x)+co*(Mt[5]-c.y)+c.y]}
     axis.push(add(c,off)); sprite(v+sfx,M,off.x,off.y)});
   A.axis=axis; A.CM=CM;
@@ -446,27 +465,27 @@ function drawSkeleton(P, A, hands=[]){
   ctx.restore();
   // labels (screen space)
   const at=(M,k)=>apply(M,uv(k));
-  label(apply(Mh,[0,1.66]),'颅骨',1); label(apply(Mh,[0,1.52]),'下颌骨',-1);
-  label(at(Mt,'c_C4'),'颈椎',-1); label(at(Mt,'c_T7'),'胸椎',-1); label(at(Mt,'c_L3'),'腰椎',-1); label(at(Mt,'c_sacrum'),'骶骨',1);
-  label(apply(Mt,[side?0.1:0.11*s,1.25]),'肋骨',1); label(apply(Mt,[side?0.09:0,1.31]),'胸骨',1);
-  if(!side) label(apply(Mt,[0.08*s,1.42]),'锁骨',1);
-  label(apply(Mt,[side?0:-0.12*s,0.98]),'骨盆',-1);
-  if(ok(11)&&ok(13)) label(lerp(P[11],P[13],.5),'肱骨',1);
-  if(ok(13)&&ok(15)) label(lerp(P[13],P[15],.5),'尺骨 / 桡骨',1);
-  if(ok(23)&&ok(25)) label(lerp(P[23],P[25],.45),'股骨',1);
-  if(ok(25)) label(P[25],'髌骨',1);
-  if(ok(25)&&ok(27)) label(lerp(P[25],P[27],.5),'胫骨 / 腓骨',1);
+  label(apply(Mh,[0,1.66]),L('颅骨','Skull'),1); label(apply(Mh,[0,1.52]),L('下颌骨','Mandible'),-1);
+  label(at(Mt,'c_C4'),L('颈椎','Cervical spine'),-1); label(at(Mt,'c_T7'),L('胸椎','Thoracic spine'),-1); label(at(Mt,'c_L3'),L('腰椎','Lumbar spine'),-1); label(at(Mt,'c_sacrum'),L('骶骨','Sacrum'),1);
+  label(apply(Mt,[side?0.1:0.11*s,1.25]),L('肋骨','Ribs'),1); label(apply(Mt,[side?0.09:0,1.31]),L('胸骨','Sternum'),1);
+  if(!side) label(apply(Mt,[0.08*s,1.42]),L('锁骨','Clavicle'),1);
+  label(apply(Mt,[side?0:-0.12*s,0.98]),L('骨盆','Pelvis'),-1);
+  if(ok(11)&&ok(13)) label(lerp(P[11],P[13],.5),L('肱骨','Humerus'),1);
+  if(ok(13)&&ok(15)) label(lerp(P[13],P[15],.5),L('尺骨 / 桡骨','Ulna / Radius'),1);
+  if(ok(23)&&ok(25)) label(lerp(P[23],P[25],.45),L('股骨','Femur'),1);
+  if(ok(25)) label(P[25],L('髌骨','Patella'),1);
+  if(ok(25)&&ok(27)) label(lerp(P[25],P[27],.5),L('胫骨 / 腓骨','Tibia / Fibula'),1);
 }
 // ---------- scoliosis curve pattern (surface-sign estimate) ----------
 // Regions follow SRS apex definitions: main thoracic apex T6–T11/12 disc, thoracolumbar T12–L1, lumbar L1/2 disc–L4.
 // t runs T1 (0) to L5 (1): T8≈.44, T12/L1≈.72, L3≈.88
 const CURVES={
   auto:null,
-  mt:{label:'C 型胸弯',comps:[[.44,.42,1]]},
-  tl:{label:'C 型胸腰弯',comps:[[.7,.5,1]]},
-  l:{label:'C 型腰弯',comps:[[.86,.32,1]]},
-  st:{label:'S 型双弯（胸弯为主）',comps:[[.4,.36,1],[.86,.26,-.65]]},
-  sl:{label:'S 型双弯（腰弯为主）',comps:[[.4,.36,.65],[.86,.26,-1]]},
+  mt:{label:['C 型胸弯','C-curve, thoracic'],comps:[[.44,.42,1]]},
+  tl:{label:['C 型胸腰弯','C-curve, thoracolumbar'],comps:[[.7,.5,1]]},
+  l:{label:['C 型腰弯','C-curve, lumbar'],comps:[[.86,.32,1]]},
+  st:{label:['S 型双弯（胸弯为主）','S-curve, thoracic major'],comps:[[.4,.36,1],[.86,.26,-.65]]},
+  sl:{label:['S 型双弯（腰弯为主）','S-curve, lumbar major'],comps:[[.4,.36,.65],[.86,.26,-1]]},
 };
 function curveOff(CM,t){
   const g=x=>CM.comps.reduce((a,[c,w,k])=>{const d=(x-c)/w;return a+(Math.abs(d)<1?k*Math.cos(d*Math.PI/2)**2:0)},0);
@@ -488,12 +507,12 @@ function curveModel(A){
   else if(Ts>=TH&&Ls>=TH) {if(dT!==dL){key=Ts>=Ls?'st':'sl'} else {key='tl';dir=dT}}
   else if(Ts>=TH) key='mt';
   else if(Ls>=TH){key=Math.abs(shf)>=2?'tl':'l';dir=dL}
-  if(key==='none') return {key,label:'未见明显侧弯形态',amp:0,comps:[]};
+  if(key==='none') return {key,label:L('未见明显侧弯形态','No clear curve shape'),amp:0,comps:[]};
   const def=CURVES[key];
   const sev=S.curveType==='auto'?Math.max(Ts,Ls):6;
   const amp=dir*Math.min(A.u*.35,A.u*.035*sev*S.amp/2);
-  const conv=key[0]==='s'?`胸弯${screenSideName(dir)}凸 + 腰弯${screenSideName(-dir)}凸`:`${screenSideName(dir)}凸`;
-  return {key,label:def.label,conv,amp,comps:def.comps};
+  const conv=key[0]==='s'?L(`胸弯${screenSideName(dir)}凸 + 腰弯${screenSideName(-dir)}凸`,`thoracic convex ${screenSideName(dir)} + lumbar convex ${screenSideName(-dir)}`):L(`${screenSideName(dir)}凸`,`convex ${screenSideName(dir)}`);
+  return {key,label:L(def.label[0],def.label[1]),conv,amp,comps:def.comps};
 }
 
 // ---------- hands: per-bone sprites driven by 21 hand landmarks ----------
@@ -531,7 +550,7 @@ function drawHands(hands){
       const r=len(sub(V(ba[0],ba[1]),V(mw[0],mw[1])))/(len(sub(V(bb[0],bb[1]),V(mw[0],mw[1])))||1);
       bone('mc'+n,lerp(q[0],q[f[0]],r),q[f[0]]); bone('p'+n,q[f[0]],q[f[1]]); bone('m'+n,q[f[1]],q[f[2]]); bone('d'+n,q[f[2]],q[f[3]]);
     });
-    if(S.labels){label(mid(q[2],q[3]),'指骨',1);label(mid(q[0],q[9]),'掌骨',-1)}
+    if(S.labels){label(mid(q[2],q[3]),L('指骨','Phalanges'),1);label(mid(q[0],q[9]),L('掌骨','Metacarpals'),-1)}
   }
   ctx.restore();
 }
@@ -582,39 +601,41 @@ function analyze(P){
 }
 const iDeg=v=>`${Math.round(Math.abs(v))}°`, pct=v=>`${Math.abs(v).toFixed(1)}%`;
 const MET=[
-  {k:'shoulder',n:'高低肩',t:[2,4],fmt:v=>`${iDeg(v)} ${side(v,'肩高')}`,view:'front'},
-  {k:'pelvis',n:'骨盆倾斜',t:[2,4],fmt:v=>`${iDeg(v)} ${side(v,'髋高')}`,view:'front'},
-  {k:'headT',n:'头部侧倾',t:[3,6],fmt:v=>iDeg(v),view:'front'},
-  {k:'shift',n:'躯干侧移',t:[4,8],fmt:v=>`${pct(v)} ${Math.abs(v)<.3?'':sideName(v>0)+'移'}`,view:'front'},
-  {k:'curve',n:'躯干不对称指数',t:[3,6],fmt:v=>Math.abs(v).toFixed(1),view:'front'},
-  {k:'thighDiff',n:'大腿长度差',t:[3,6],fmt:v=>`${pct(v)} ${Math.abs(v)<.3?'':sideName(v>0)+'长'}`,view:'front'},
-  {k:'shinDiff',n:'小腿长度差',t:[3,6],fmt:v=>`${pct(v)} ${Math.abs(v)<.3?'':sideName(v>0)+'长'}`,view:'front'},
-  {k:'kneeL',n:'左膝对线',t:[5,10],fmt:kneeF,view:'front'},
-  {k:'kneeR',n:'右膝对线',t:[5,10],fmt:kneeF,view:'front'},
-  {k:'headFwd',n:'头前伸',t:[12,20],fmt:v=>iDeg(v),view:'side'},
-  {k:'roundSh',n:'躯干前倾',t:[5,10],fmt:v=>iDeg(v),view:'side'},
+  {k:'shoulder',n:['高低肩','Shoulder height'],t:[2,4],fmt:v=>`${iDeg(v)} ${side(v,'肩高','% high')}`,view:'front'},
+  {k:'pelvis',n:['骨盆倾斜','Pelvic tilt'],t:[2,4],fmt:v=>`${iDeg(v)} ${side(v,'髋高','% hip high')}`,view:'front'},
+  {k:'headT',n:['头部侧倾','Head tilt'],t:[3,6],fmt:v=>iDeg(v),view:'front'},
+  {k:'shift',n:['躯干侧移','Trunk shift'],t:[4,8],fmt:v=>`${pct(v)} ${Math.abs(v)<.3?'':sd(v>0,'移','to %')}`,view:'front'},
+  {k:'curve',n:['躯干不对称指数','Trunk asymmetry index'],t:[3,6],fmt:v=>Math.abs(v).toFixed(1),view:'front'},
+  {k:'thighDiff',n:['大腿长度差','Thigh length difference'],t:[3,6],fmt:v=>`${pct(v)} ${Math.abs(v)<.3?'':sd(v>0,'长','% longer')}`,view:'front'},
+  {k:'shinDiff',n:['小腿长度差','Lower leg length difference'],t:[3,6],fmt:v=>`${pct(v)} ${Math.abs(v)<.3?'':sd(v>0,'长','% longer')}`,view:'front'},
+  {k:'kneeL',n:['左膝对线','Left knee alignment'],t:[5,10],fmt:kneeF,view:'front'},
+  {k:'kneeR',n:['右膝对线','Right knee alignment'],t:[5,10],fmt:kneeF,view:'front'},
+  {k:'headFwd',n:['头前伸','Head forward'],t:[12,20],fmt:v=>iDeg(v),view:'side'},
+  {k:'roundSh',n:['躯干前倾','Trunk forward lean'],t:[5,10],fmt:v=>iDeg(v),view:'side'},
 ];
-function sideName(left){const l=S.shoot==='back'?!left:left;return l?'左':'右'}
-function side(v,w){return Math.abs(v)<.5?'':sideName(v>0)+w}
-function kneeF(v){return Math.abs(v)<1?'0°':`${iDeg(v)} ${v>0?'内扣（X 型）':'外开（O 型）'}`}
+function sideName(left){const l=S.shoot==='back'?!left:left;return l?L('左','left'):L('右','right')}
+function sd(left,zh,en){const n=sideName(left);return L(n+zh,en.replace('%',n))}
+function side(v,zh,en){return Math.abs(v)<.5?'':sd(v>0,zh,en)}
+const MN=m=>L(m.n[0],m.n[1]);
+function kneeF(v){return Math.abs(v)<1?'0°':`${iDeg(v)} ${v>0?L('内扣（X 型）','inward (X-shape)'):L('外开（O 型）','outward (O-shape)')}`}
 function level(m,v){const a=Math.abs(v);return a>=m.t[1]?'err':a>=m.t[0]?'warn':'ok'}
-const LV={ok:'正常',warn:'注意',err:'明显'};
+const LVT={ok:['正常','Normal'],warn:['注意','Caution'],err:['明显','Large']};
+const LV=new Proxy({},{get:(_,k)=>LVT[k]&&L(LVT[k][0],LVT[k][1])});
 function overall(){const c=Math.abs(EMA.curve??0),sh=Math.abs(EMA.shoulder??0),pv=Math.abs(EMA.pelvis??0);const s=c/3+sh/4+pv/4;return s>2.6?'err':s>1.4?'warn':'ok'}
-const OV={ok:['对称性良好','肩、骨盆与躯干基本对称。'],warn:['轻度不对称','检测到轻度不对称。建议背面站立复测，或进行 Adams 前屈试验。'],err:['明显不对称','检测到明显不对称。建议专科就诊，由医师进行 Adams 前屈试验与 X 光片 Cobb 角测量。']};
 let lastPanel=0;
-function viewName(v){return {front:S.shoot==='back'?'背面':'正面',side:'侧面',turn:'斜向'}[v]}
+function viewName(v){return {front:S.shoot==='back'?L('背面','Back'):L('正面','Front'),side:L('侧面','Side'),turn:L('斜向','Angled')}[v]}
 function renderPanel(A,force){
   const now=performance.now(); if(!force&&now-lastPanel<500) return; lastPanel=now;
-  if(!A){badge($('view'),'视角 —','muted');$('metrics').innerHTML='<tr><td colspan="3" class="muted">未检测到受检者</td></tr>';$('risk').textContent='受检者全身入镜后开始测量。';return}
-  badge($('view'),'视角 '+viewName(A.view)+(A.full?'':' · 足部未入镜'),A.view==='turn'||!A.full?'warn':'ok');
+  if(!A){badge($('view'),L('视角 —','View —'),'muted');$('metrics').innerHTML=`<tr><td colspan="3" class="muted">${L('未检测到受检者','No person found')}</td></tr>`;$('risk').textContent=L('受检者全身入镜后开始测量。','Measurement starts when the full body is in view.');return}
+  badge($('view'),L('视角 ','View: ')+viewName(A.view)+(A.full?'':L(' · 足部未入镜',' · Feet not in view')),A.view==='turn'||!A.full?'warn':'ok');
   $('metrics').innerHTML=MET.filter(m=>m.view===A.view||(A.view==='turn'&&m.view==='front')).map(m=>{
-    const v=EMA[m.k]; if(v==null) return `<tr><td>${m.n}</td><td class="num muted">—</td><td class="st"><span class="badge badge-muted">不可见</span></td></tr>`;
-    const lv=level(m,v); return `<tr><td>${m.n}</td><td class="num">${m.fmt(v)}</td><td class="st"><span class="badge badge-${lv}">${LV[lv]}</span></td></tr>`}).join('')
-    + (A.CM?`<tr><td>弯型（形态倾向）</td><td class="num" style="font-family:var(--font)">${A.CM.label}${A.CM.conv?' · '+A.CM.conv:''}</td><td class="st"><span class="badge badge-${S.curveType==='auto'?(A.CM.key==='none'?'ok':'warn'):'muted'}">${S.curveType==='auto'?'估计':'示意'}</span></td></tr>`:'');
+    const v=EMA[m.k]; if(v==null) return `<tr><td>${MN(m)}</td><td class="num muted">—</td><td class="st"><span class="badge badge-muted">${L('不可见','Not visible')}</span></td></tr>`;
+    const lv=level(m,v); return `<tr><td>${MN(m)}</td><td class="num">${m.fmt(v)}</td><td class="st"><span class="badge badge-${lv}">${LV[lv]}</span></td></tr>`}).join('')
+    + (A.CM?`<tr><td>${L('弯型（形态倾向）','Curve shape (estimate)')}</td><td class="num" style="font-family:var(--font);white-space:normal">${A.CM.label}${A.CM.conv?'<br><span class="muted">'+A.CM.conv+'</span>':''}</td><td class="st"><span class="badge badge-${S.curveType==='auto'?(A.CM.key==='none'?'ok':'warn'):'muted'}">${S.curveType==='auto'?L('估计','Estimate'):L('示意','Example')}</span></td></tr>`:'');
   $('ovr').hidden=A.view!=='front';
   if(A.view==='front'){const lv=overall();$('risk').innerHTML=`<span class="badge badge-${lv}">${OV[lv][0]}</span> ${OV[lv][1]}`;badge($('ovr'),OV[lv][0],lv)}
-  else if(A.view==='side') $('risk').textContent='侧面视角：观察头前伸与躯干前倾。耳屏应大致位于肩峰正上方。';
-  else $('risk').textContent='视角倾斜。请受检者正对、背对或完全侧对镜头。';
+  else if(A.view==='side') $('risk').textContent=L('侧面视角：观察头前伸与躯干前倾。耳屏应大致位于肩峰正上方。','Side view: check head forward and trunk lean. The ear must be almost above the shoulder.');
+  else $('risk').textContent=L('视角倾斜。请受检者正对、背对或完全侧对镜头。','The view is angled. Tell the person to face the camera, face away, or turn fully to the side.');
 }
 
 // ---------- guides & labels ----------
@@ -645,7 +666,7 @@ function drawLabels(){
     used.push({y,dx});
     const x=L.p.x+dx; ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L.p.x,L.p.y);ctx.lineTo(x,y);ctx.stroke();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(L.p.x,L.p.y,2.5,0,7);ctx.fill();
-    const w=ctx.measureText(L.t).width, tx=dx>0?x+4:x-4-w;
+    const w=ctx.measureText(L.t).width; let tx=dx>0?x+4:x-4-w; tx=Math.max(6,Math.min(W-w-6,tx));
     ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.roundRect?ctx.roundRect(tx-5,y-9,w+10,18,9):ctx.rect(tx-5,y-9,w+10,18);ctx.fill();
     ctx.fillStyle='#1f8c36';ctx.fillText(L.t,tx,y);
   }
@@ -687,10 +708,10 @@ function frame(){
     ctx.drawImage(bc,0,0); ctx.globalCompositeOperation='source-over'; ctx.setTransform(DPR,0,0,DPR,0,0);
     if(A&&S.guides) drawGuides(P,A); if(S.labels) drawLabels();
   }
-  if(A){status(A.full?'跟踪中':'足部未入镜',A.full?'ok':'warn'); if(sampling) sampling.push(MET.map(m=>EMA[m.k]))}
-  else if(hands.length) status('手部跟踪中','ok');
-  else if(raw) status('未见肩部与髋部','warn');
-  else if(landmarker||DEMO) status('未检测到受检者','muted');
+  if(A){status(A.full?['跟踪中','Tracking']:['足部未入镜','Feet not in view'],A.full?'ok':'warn'); if(sampling) sampling.push(MET.map(m=>EMA[m.k]))}
+  else if(hands.length) status(['手部跟踪中','Tracking hands'],'ok');
+  else if(raw) status(['未见肩部与髋部','Shoulders and hips not in view'],'warn');
+  else if(landmarker||DEMO) status(['未检测到受检者','No person found'],'muted');
   if(raw||landmarker||DEMO) renderPanel(A);
   frames++; const now=performance.now(); if(now-lastF>1000){$('fps').hidden=false;$('fps').textContent=Math.round(frames*1000/(now-lastF))+' fps';frames=0;lastF=now}
 }
@@ -701,50 +722,55 @@ function stamp(sep){const d=new Date(),p=n=>String(n).padStart(2,'0');return sep
 $('check').onclick=async()=>{
   if(sampling) return; const c=$('count'); c.style.display='grid'; $('check').disabled=true;
   for(const n of [3,2,1]){c.textContent=n;await new Promise(r=>setTimeout(r,800))}
-  c.textContent=''; prog(0,'采样中 · 3 s'); sampling=[];
-  for(let i=1;i<=6;i++){await new Promise(r=>setTimeout(r,500));prog(i/6,'采样中 · 3 s')}
+  c.textContent=''; prog(0,L('采样中 · 3 s','Sampling · 3 s')); sampling=[];
+  for(let i=1;i<=6;i++){await new Promise(r=>setTimeout(r,500));prog(i/6,L('采样中 · 3 s','Sampling · 3 s'))}
   c.style.display='none'; prog(null); $('check').disabled=false;
   const S0=sampling; sampling=null;
-  if(!S0.length){toast('采样期间未检测到受检者。请确认全身入镜后重试。','warn');return}
+  if(!S0.length){toast(L('采样期间未检测到受检者。请确认全身入镜后重试。','No person was found during sampling. Make sure that the full body is in view. Then try again.'),'warn');return}
   MET.forEach((m,i)=>{const v=S0.map(r=>r[i]).filter(x=>x!=null);EMA[m.k]=v.length?v.reduce((a,b)=>a+b)/v.length:null});
   const A=analyze(P); renderPanel(A,true);
   const view=A?A.view:'front', lv=overall(), rows=MET.filter(m=>m.view===view||(view==='turn'&&m.view==='front'));
-  const lines=rows.map(m=>{const v=EMA[m.k];return v==null?`- ${m.n}：不可见`:`- ${m.n}：${m.fmt(v)}（${LV[level(m,v)]}）`}).join('\n');
-  const rep=`## 患者信息 / Patient\n${pidText()}\n\n## 影像采集 / Acquisition\n手机摄像头实时视频 · ${viewName(view)}视角 · 采样 3s · ${S0.length} 帧 · ${stamp(true)}\n\n## 形态学观察 / Morphology (initial impressions only)\n${lines}${A&&view==='front'?(()=>{const c=curveModel(A);return `\n- 弯型（形态倾向，${S.curveType==='auto'?'体表估计':'手动示意'}）：${c.label}${c.conv?'，'+c.conv:''}`})():''}\n- 整体：${OV[lv][0]}。${OV[lv][1]}\n- 弯型按 SRS 顶椎部位命名（胸弯 T6–T11/12、胸腰弯 T12–L1、腰弯 L1/2–L4），仅由肩、骨盆和躯干位置推测。Lenke 分型需站立全脊柱 X 光与侧屈位片，本工具无法判断。\n- 本工具不测量 Cobb 角。Cobb 角分级（SRS）需依据 X 光片：10°–25° 轻度，25°–45° 中度，> 45° 重度。\n\n## 免责声明 / Disclaimer\n${DISCLAIMER}`;
+  const lines=rows.map(m=>{const v=EMA[m.k];return v==null?`- ${MN(m)}${L('：不可见',': not visible')}`:`- ${MN(m)}${L('：',': ')}${m.fmt(v)}${L('（',' (')}${LV[level(m,v)]}${L('）',')')}`}).join('\n');
+  const cm=A&&view==='front'?curveModel(A):null, en=S.lang==='en';
+  const rep=en
+   ?`## Patient\n${pidText()}\n\n## Acquisition\nLive phone camera video · ${viewName(view)} view · 3 s sampling · ${S0.length} frames · ${stamp(true)}\n\n## Morphology (initial impressions only)\n${lines}${cm?`\n- Curve shape (${S.curveType==='auto'?'surface estimate':'manual example'}): ${cm.label}${cm.conv?', '+cm.conv:''}`:''}\n- Overall: ${OV[lv][0]}. ${OV[lv][1]}\n- Curve names use the SRS apex regions (thoracic T6–T11/12, thoracolumbar T12–L1, lumbar L1/2–L4). The tool estimates the curve only from the shoulders, pelvis and trunk. Lenke types need a standing full-spine X-ray and side-bending films. This tool cannot find the Lenke type.\n- This tool does not measure the Cobb angle. The SRS Cobb angle grades need an X-ray: 10°–25° mild, 25°–45° moderate, > 45° severe.\n\n## Disclaimer\n${DISCLAIMER_EN}`
+   :`## 患者信息 / Patient\n${pidText()}\n\n## 影像采集 / Acquisition\n手机摄像头实时视频 · ${viewName(view)}视角 · 采样 3s · ${S0.length} 帧 · ${stamp(true)}\n\n## 形态学观察 / Morphology (initial impressions only)\n${lines}${cm?`\n- 弯型（形态倾向，${S.curveType==='auto'?'体表估计':'手动示意'}）：${cm.label}${cm.conv?'，'+cm.conv:''}`:''}\n- 整体：${OV[lv][0]}。${OV[lv][1]}\n- 弯型按 SRS 顶椎部位命名（胸弯 T6–T11/12、胸腰弯 T12–L1、腰弯 L1/2–L4），仅由肩、骨盆和躯干位置推测。Lenke 分型需站立全脊柱 X 光与侧屈位片，本工具无法判断。\n- 本工具不测量 Cobb 角。Cobb 角分级（SRS）需依据 X 光片：10°–25° 轻度，25°–45° 中度，> 45° 重度。\n\n## 免责声明 / Disclaimer\n${DISCLAIMER_ZH}`;
+  $('report').removeAttribute('data-en');
   $('report').textContent=rep; $('copyRep').disabled=false;
   HIST.unshift({pid:pidText(),time:stamp(true),kind:lv,label:OV[lv][0]}); HIST=HIST.slice(0,20);
   try{localStorage.setItem('ca_hist',JSON.stringify(HIST))}catch(e){} drawHist();
-  toast('已生成分析报告。');
-  cv.toBlob(b=>{lastBlob=b;lastName='体态检测-'+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showDlg('检测截图',im)},'image/jpeg',.9);
+  toast(L('已生成分析报告。','The report is ready.'));
+  cv.toBlob(b=>{lastBlob=b;lastName=L('体态检测-','posture-check-')+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showDlg(L('检测截图','Check image'),im)},'image/jpeg',.9);
 };
-$('copyRep').onclick=async()=>{try{await navigator.clipboard.writeText($('report').textContent);toast('报告已复制。')}catch(e){toast('无法复制，请长按报告文本手动复制。','warn')}};
+$('copyRep').onclick=async()=>{try{await navigator.clipboard.writeText($('report').textContent);toast(L('报告已复制。','Report copied.'))}catch(e){toast(L('无法复制，请长按报告文本手动复制。','Cannot copy. Push and hold the report text to copy it.'),'warn')}};
 
 // ---------- record & photo ----------
 let rec=null,chunks=[],recStart=0,timer=null,lastBlob=null,lastName='';
 function pickType(){for(const m of ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm']) if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m)) return m; return ''}
 $('shot').onclick=()=>{
   if(rec){rec.stop();return}
-  if(!window.MediaRecorder||!cv.captureStream){toast('当前浏览器不支持录像。','warn');return}
+  if(!window.MediaRecorder||!cv.captureStream){toast(L('当前浏览器不支持录像。','This browser cannot record video.'),'warn');return}
   const type=pickType(); chunks=[];
   rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type,videoBitsPerSecond:5e6}:{});
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  rec.onstop=()=>{clearInterval(timer);$('rec').hidden=true;$('shot').textContent='录像';$('shot').classList.remove('rec-on');
-    const mt=rec.mimeType||type||'video/webm';rec=null;lastBlob=new Blob(chunks,{type:mt});lastName='体态-'+stamp()+(mt.includes('mp4')?'.mp4':'.webm');
-    const v=document.createElement('video');v.src=URL.createObjectURL(lastBlob);v.controls=true;v.playsInline=true;v.loop=true;showDlg('录像预览',v);v.play().catch(()=>{})};
-  rec.start(500);recStart=Date.now();$('rec').hidden=false;$('shot').textContent='停止录像';$('shot').classList.add('rec-on');
+  rec.onstop=()=>{clearInterval(timer);$('rec').hidden=true;$('shot').textContent=L('录像','Record');$('shot').classList.remove('rec-on');
+    const mt=rec.mimeType||type||'video/webm';rec=null;lastBlob=new Blob(chunks,{type:mt});lastName=L('体态-','posture-')+stamp()+(mt.includes('mp4')?'.mp4':'.webm');
+    const v=document.createElement('video');v.src=URL.createObjectURL(lastBlob);v.controls=true;v.playsInline=true;v.loop=true;showDlg(L('录像预览','Video preview'),v);v.play().catch(()=>{})};
+  rec.start(500);recStart=Date.now();$('rec').hidden=false;$('shot').textContent=L('停止录像','Stop');$('shot').classList.add('rec-on');
   timer=setInterval(()=>{const s=(Date.now()-recStart)/1000|0;$('rec').textContent='● '+String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},250);
 };
-$('snap').onclick=()=>cv.toBlob(b=>{lastBlob=b;lastName='体态-'+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showDlg('照片预览',im)},'image/jpeg',.92);
+$('snap').onclick=()=>cv.toBlob(b=>{lastBlob=b;lastName=L('体态-','posture-')+stamp()+'.jpg';const im=new Image();im.src=URL.createObjectURL(b);showDlg(L('照片预览','Photo preview'),im)},'image/jpeg',.92);
 function showDlg(t,el){$('dlgTitle').textContent=t;$('media').replaceChildren(el);const d=$('dlg');if(d.showModal){if(!d.open)d.showModal()}else d.setAttribute('open','')}
 $('close').onclick=()=>{const d=$('dlg');d.close?d.close():d.removeAttribute('open')};
 $('save').onclick=async()=>{if(!lastBlob)return;const f=new File([lastBlob],lastName,{type:lastBlob.type});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=lastName;document.body.append(a);a.click();a.remove();toast('已保存。')};
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=lastName;document.body.append(a);a.click();a.remove();toast(L('已保存。','Saved.'))};
 
-if(DEMO){$('empty').style.display='none';S.shoot='front';sync();for(const id of ['snap','shot','check']) $(id).disabled=false;badge($('health'),'演示模式','muted')}
-status(DEMO?'演示':'未开始');
+if(DEMO){$('empty').style.display='none';S.shoot='front';sync();for(const id of ['snap','shot','check']) $(id).disabled=false;badge($('health'),['演示模式','Demo mode'],'muted')}
+status(DEMO?['演示','Demo']:['未开始','Not started']);
+applyLang();
 frame();
-if(!DEMO) loadModel().catch(()=>{badge($('health'),'模型加载失败','err');toast('人体识别模型下载失败。请检查网络后刷新。','err')});
+if(!DEMO) loadModel().catch(()=>{badge($('health'),['模型加载失败','Model failed'],'err');toast(L('人体识别模型下载失败。请检查网络后刷新。','The body model did not download. Check the network and reload the page.'),'err')});
 }
 </script>
 </body>
