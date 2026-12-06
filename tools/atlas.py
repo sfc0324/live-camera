@@ -16,7 +16,7 @@ for k,(x,y) in pos.items():
     h,w=imgs[k].shape; A[y:y+h,x:x+w]=imgs[k]
 la=np.stack([np.full_like(A,255),A],-1)
 Image.fromarray(la,'LA').save('bones.png',optimize=True)
-meta={'pxm':600,'sprites':{k:{'r':[pos[k][0],pos[k][1],imgs[k].shape[1],imgs[k].shape[0]],'box':S[k]['box']} for k in imgs},
+meta={'pxm':600,'sprites':{k:{'r':[pos[k][0],pos[k][1],imgs[k].shape[1],imgs[k].shape[0]],'box':S[k]['box'],'k':S[k].get('pxm',600)} for k in imgs},
       'anchors':json.load(open('groups.json'))['anchors']}
 json.dump(meta,open('bones.json','w'),separators=(',',':'))
 print(AW,AH)

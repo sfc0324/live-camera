@@ -65,3 +65,36 @@ for g,(pos,idx) in M.items():
     meta['groups'][g]={'off':o,'nv':len(pos),'ni':idx.size,'min':pos.min(0).tolist(),'max':pos.max(0).tolist()}
 json.dump(meta,open('groups.json','w'))
 print('bytes',out.tell())
+
+# ---- per-bone hand groups (front view only, high-res) ----
+FING={'thumb':'thumb','index':'index finger','middle':'middle finger','ring':'ring finger','little':'little finger'}
+MCN=['first','second','third','fourth','fifth']
+def axis_ends(pos, ref):
+    c=pos.mean(0); u,s,vt=np.linalg.svd(pos-c,full_matrices=False); d=vt[0]; t=(pos-c)@d
+    a=pos[t<t.min()+0.12*(t.max()-t.min())].mean(0); b=pos[t>t.max()-0.12*(t.max()-t.min())].mean(0)
+    # proximal = closer to ref
+    return (a,b) if np.linalg.norm(a-ref)<np.linalg.norm(b-ref) else (b,a)
+extra={}; HA={}
+for s in ['Left','Right']:
+    k=s[0]; wr=A['wrist'+k]
+    for i,f in enumerate(['thumb','index','middle','ring','little']):
+        p=byname[f'{s} {MCN[i]} metacarpal bone'][0]; pos,idx=mesh(p); extra[f'mc{i}{k}']=(pos,idx)
+        HA[f'mc{i}{k}']=axis_ends(pos,wr)
+        for ph in (['Proximal','Distal'] if f=='thumb' else ['Proximal','Middle','Distal']):
+            nm=f'{ph} phalanx of {s.lower()} {FING[f]}'; p=byname[nm][0]; pos,idx=mesh(p); key=f'{ph[0].lower()}{i}{k}'
+            extra[key]=(pos,idx); HA[key]=axis_ends(pos,wr)
+    carp=[p for p in G['hand'+k] if re.search(r'(capitate|hamate|lunate|pisiform|scaphoid|trapezium|trapezoid|triquetral)',p['name'],re.I)]
+    P2=[];I2=[];o=0
+    for p in carp:
+        pos,idx=mesh(p);P2.append(pos);I2.append(idx+o);o+=len(pos)
+    extra['carp'+k]=(np.concatenate(P2),np.concatenate(I2))
+    HA['carp'+k]=(wr, (HA['mc1'+k][1]+HA['mc4'+k][1])/2)
+meta=json.load(open('groups.json')); out=open('groups.bin','ab')
+for g,(pos,idx) in extra.items():
+    v=pos[idx]; fn=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]); nrm=np.zeros_like(pos)
+    for j in range(3): np.add.at(nrm,idx[:,j],fn)
+    nrm/=np.linalg.norm(nrm,axis=1,keepdims=True)+1e-12
+    o=out.tell(); out.write(pos.astype('<f4').tobytes()); out.write(nrm.astype('<f4').tobytes()); out.write(idx.astype('<u4').tobytes())
+    meta['groups'][g]={'off':o,'nv':len(pos),'ni':idx.size,'min':pos.min(0).tolist(),'max':pos.max(0).tolist(),'pxm':2400,'frontOnly':1}
+for g,(a,b) in HA.items(): meta['anchors']['h_'+g]=[[float(x) for x in a],[float(x) for x in b]]
+json.dump(meta,open('groups.json','w')); print('hand groups',len(extra))

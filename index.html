@@ -204,7 +204,8 @@ footer.site .latin{color:var(--bamboo-deep)}
       <div class="range"><label for="real">原始画面透出</label><input id="real" type="range" min="0" max="1" step="0.01"></div>
       <div class="range"><label for="bright">骨骼亮度</label><input id="bright" type="range" min="0.4" max="2" step="0.01"></div>
       <div class="range"><label for="amp">侧弯显示放大 <span class="muted" id="ampv"></span></label><input id="amp" type="range" min="1" max="3" step="0.1"></div>
-      <p class="muted" style="font-size:12px;margin:6px 0 0">只放大画面中脊柱的弯曲，测量表数值不变。</p>
+      <div class="form-grid" style="margin:10px 0 0;grid-template-columns:1fr"><label>脊柱弯型显示<select id="ctype"><option value="auto">自动（按体表信号估计）</option><option value="mt">示意：C 型胸弯</option><option value="tl">示意：C 型胸腰弯</option><option value="l">示意：C 型腰弯</option><option value="st">示意：S 型双弯（胸弯为主）</option><option value="sl">示意：S 型双弯（腰弯为主）</option></select></label></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">放大和“示意”只改变画面中的脊柱，测量表数值不变。</p>
     </section>
     <section class="card o6">
       <div class="card-head"><h2>分析报告</h2><button class="btn btn-ghost btn-sm" id="copyRep" disabled>复制</button></div>
@@ -232,20 +233,23 @@ const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1100);
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const DEMO = location.hash === '#demo';
+const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+let handLm=null, handRaw=[], HS=[], handTick=0, handAvg=12;
 const DISCLAIMER = '⚠ 本应用为初筛 / 辅助工具，不构成医学诊断。AI 生成的结果仅供可视化与流程参考，临床决策须由有资质的医师人工复核后做出。';
 
 // ---------- settings ----------
-const S = {style:'xray', real:.3, bright:1, labels:true, guides:true, shoot:'back', amp:2};
+const S = {style:'xray', real:.3, bright:1, labels:true, guides:true, shoot:'back', amp:2, curveType:'auto'};
 try{Object.assign(S, JSON.parse(localStorage.getItem('ca_posture')||'{}'))}catch(e){}
 const save = () => {try{localStorage.setItem('ca_posture', JSON.stringify(S))}catch(e){}};
 function sync(){
   $('tXray').checked=S.style==='xray';
   for(const b of $('facingSeg').children){const on=b.dataset.v===S.shoot;b.className='btn btn-sm '+(on?'btn-primary':'btn-ghost')}
-  $('real').value=S.real; $('amp').value=S.amp; $('ampv').textContent=S.amp.toFixed(1)+'×'; $('bright').value=S.bright; $('labels').checked=S.labels; $('guides').checked=S.guides;
+  $('real').value=S.real; $('amp').value=S.amp; $('ctype').value=S.curveType; $('ampv').textContent=S.amp.toFixed(1)+'×'; $('bright').value=S.bright; $('labels').checked=S.labels; $('guides').checked=S.guides;
 }
 $('tXray').onchange=e=>{S.style=e.target.checked?'xray':'solid';save()};
 for(const b of $('facingSeg').children) b.onclick=()=>{S.shoot=b.dataset.v;save();sync();EMA={}};
 $('real').oninput=e=>{S.real=+e.target.value;save()};
+$('ctype').onchange=e=>{S.curveType=e.target.value;save()};
 $('amp').oninput=e=>{S.amp=+e.target.value;save();$('ampv').textContent=S.amp.toFixed(1)+'×'};
 $('bright').oninput=e=>{S.bright=+e.target.value;save()};
 $('labels').onchange=e=>{S.labels=e.target.checked;save()};
@@ -294,6 +298,9 @@ async function _load(){
   const mk = d => vision.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1,
     minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
   try{landmarker = await mk('GPU')}catch(e){landmarker = await mk('CPU')}
+  const mkH = d => vision.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:HAND_MODEL,delegate:d},runningMode:'VIDEO',numHands:2,
+    minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
+  (async()=>{try{handLm=await mkH('GPU')}catch(e){try{handLm=await mkH('CPU')}catch(e2){}}})();
   badge($('health'),'模型就绪','ok');
 }
 async function start(f){
@@ -368,7 +375,7 @@ function lsqM(src,dst){ // affine least squares, src [[u,v]], dst [V]
 const apply=(M,p)=>V(M[0]*p[0]+M[2]*p[1]+M[4], M[1]*p[0]+M[3]*p[1]+M[5]);
 const mscale=M=>Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]));
 function sprite(key,M,dx=0,dy=0){
-  const sp=BJ.sprites[key]; if(!sp) return; const [rx,ry,rw,rh]=sp.r, [x0,y0,,bh]=sp.box, k=1/BJ.pxm, top=y0+bh;
+  const sp=BJ.sprites[key]; if(!sp) return; const [rx,ry,rw,rh]=sp.r, [x0,y0,,bh]=sp.box, k=1/(sp.k||BJ.pxm), top=y0+bh;
   // pixel (px,py) -> model (x0+px*k, top-py*k) -> screen
   ctx.setTransform(DPR*M[0]*k, DPR*M[1]*k, -DPR*M[2]*k, -DPR*M[3]*k, DPR*(M[0]*x0+M[2]*top+M[4]+dx), DPR*(M[1]*x0+M[3]*top+M[5]+dy));
   ctx.drawImage(ATL[S.style],rx,ry,rw,rh,0,0,rw,rh);
@@ -376,7 +383,8 @@ function sprite(key,M,dx=0,dy=0){
 // re-orient a limb transform to keep scale from 'ref' but direction from p->q
 const LABELS=[]; function label(p,t,side){LABELS.push({p,t,side})}
 const VERT=['C1','C2','C3','C4','C5','C6','C7','T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12','L1','L2','L3','L4','L5'];
-function drawSkeleton(P, A){
+function drawSkeleton(P, A, hands=[]){
+  const tracked=new Set(hands.map(h=>h.side));
   if(!BJ) return;
   const side=A.view==='side';
   ctx.save(); ctx.globalAlpha=Math.min(1,.55+.45*S.bright); ctx.globalCompositeOperation=S.style==='xray'?'lighter':'source-over';
@@ -397,7 +405,7 @@ function drawSkeleton(P, A){
   const keepScale=(M,ref)=>{const k=mscale(ref)/(mscale(M)||1);return [M[0]*k,M[1]*k,M[2]*k,M[3]*k,0,0]};
   const anchorAt=(M,a,q)=>{const p=apply(M,uv(a));return [M[0],M[1],M[2],M[3],M[4]+q.x-p.x,M[5]+q.y-p.y]};
   // spine curve offset (screen space, perpendicular to trunk)
-  const n0=perp(A.up), cAmp=side?0:Math.max(-1,Math.min(1,(EMA.curve??0)*S.amp/12))*A.u*.2;
+  const n0=perp(A.up), CM=side?null:curveModel(A);
   const c7=apply(Mt,uv('c_C7')), l5=apply(Mt,uv('c_L5'));
   // pelvis, sacrum, legs
   sprite('pelvis'+sfx,Mt); sprite('sacrum'+sfx,Mt);
@@ -410,15 +418,15 @@ function drawSkeleton(P, A){
       sprite('foot'+k+sfx,Mfo)}
   }
   // spine
-  const L=len(sub(l5,c7))||1, axis=[];
+  const L=len(sub(l5,c7))||1, axis=[], offAt=t=>CM?curveOff(CM,t):0;
   VERT.forEach((v,i)=>{const c=apply(Mt,uv('c_'+v)); let off=V(0,0), M=Mt;
-    if(i>=7){const t=Math.max(0,Math.min(1,len(sub(c,c7))/L));off=mul(n0,cAmp*Math.sin(t*Math.PI));
-      const th=-Math.atan(cAmp*Math.PI*Math.cos(t*Math.PI)/L), co=Math.cos(th), si=Math.sin(th);
+    if(i>=7&&CM){const t=Math.max(0,Math.min(1,len(sub(c,c7))/L)), o=offAt(t);off=mul(n0,o);
+      const th=-Math.atan((offAt(Math.min(1,t+.02))-offAt(Math.max(0,t-.02)))/(.04*L)), co=Math.cos(th), si=Math.sin(th);
       M=[co*Mt[0]-si*Mt[1],si*Mt[0]+co*Mt[1],co*Mt[2]-si*Mt[3],si*Mt[2]+co*Mt[3],co*(Mt[4]-c.x)-si*(Mt[5]-c.y)+c.x,si*(Mt[4]-c.x)+co*(Mt[5]-c.y)+c.y]}
     axis.push(add(c,off)); sprite(v+sfx,M,off.x,off.y)});
-  A.axis=axis;
-  // thorax & shoulder girdle
-  sprite('thorax'+sfx,Mt); for(const k of ['L','R']){sprite('scap'+k+sfx,Mt);sprite('clav'+k+sfx,Mt)}
+  A.axis=axis; A.CM=CM;
+  const tsh=CM?mul(n0,offAt(.44)*.35):V(0,0);
+  sprite('thorax'+sfx,Mt,tsh.x,tsh.y); for(const k of ['L','R']){sprite('scap'+k+sfx,Mt,tsh.x*.5,tsh.y*.5);sprite('clav'+k+sfx,Mt)}
   // arms
   for(const [k,sh,el,wr,i1,i2] of [['L',11,13,15,17,19],['R',12,14,16,18,20]]){
     if(!(ok(sh)&&ok(el))) continue;
@@ -426,7 +434,7 @@ function drawSkeleton(P, A){
     if(ok(wr)){const Mfo=lim('elbow'+k,'wrist'+k,P[el],P[wr]); sprite('fore'+k+sfx,Mfo);
       let Mh=anchorAt(Mfo,'wrist'+k,P[wr]);
       if(P[i1]&&P[i2]){const kn=mid(P[i1],P[i2]);Mh=anchorAt(keepScale(lim('wrist'+k,'knuckle'+k,P[wr],kn),Mfo),'wrist'+k,P[wr])}
-      sprite('hand'+k+sfx,Mh)}
+      if(!tracked.has(k)) sprite('hand'+k+sfx,Mh)}
   }
   // head
   let Mh;
@@ -449,6 +457,95 @@ function drawSkeleton(P, A){
   if(ok(25)) label(P[25],'髌骨',1);
   if(ok(25)&&ok(27)) label(lerp(P[25],P[27],.5),'胫骨 / 腓骨',1);
 }
+// ---------- scoliosis curve pattern (surface-sign estimate) ----------
+// Regions follow SRS apex definitions: main thoracic apex T6–T11/12 disc, thoracolumbar T12–L1, lumbar L1/2 disc–L4.
+// t runs T1 (0) to L5 (1): T8≈.44, T12/L1≈.72, L3≈.88
+const CURVES={
+  auto:null,
+  mt:{label:'C 型胸弯',comps:[[.44,.42,1]]},
+  tl:{label:'C 型胸腰弯',comps:[[.7,.5,1]]},
+  l:{label:'C 型腰弯',comps:[[.86,.32,1]]},
+  st:{label:'S 型双弯（胸弯为主）',comps:[[.4,.36,1],[.86,.26,-.65]]},
+  sl:{label:'S 型双弯（腰弯为主）',comps:[[.4,.36,.65],[.86,.26,-1]]},
+};
+function curveOff(CM,t){
+  const g=x=>CM.comps.reduce((a,[c,w,k])=>{const d=(x-c)/w;return a+(Math.abs(d)<1?k*Math.cos(d*Math.PI/2)**2:0)},0);
+  return CM.amp*(g(t)-(g(0)*(1-t)+g(1)*t));
+}
+function screenSideName(dir){ // dir>0: toward screen right -> person's side
+  if(!P) return '';
+  const leftOnRight=P[11].x>P[12].x; return sideName((dir>0)===leftOnRight);
+}
+function curveModel(A){
+  const sh=EMA.shoulder??0, pv=EMA.pelvis??0, shf=EMA.shift??0;
+  const hiSh=P[11].y<P[12].y?P[11]:P[12], hiHip=P[23].y<P[24].y?P[23]:P[24];
+  const dT=Math.sign(hiSh.x-A.sh.x)||1;                       // thoracic convex toward the higher shoulder
+  const shiftPx=A.sh.x-A.hp.x, dShift=Math.sign(shiftPx)||1;
+  const dL=Math.abs(shf)>=2?dShift:-(Math.sign(hiHip.x-A.hp.x)||1); // lumbar convex toward trunk shift, else away from the higher hip
+  const Ts=Math.abs(sh), Ls=Math.abs(pv)+Math.abs(shf)*.3, TH=1.5;
+  let key='none', dir=dT;
+  if(S.curveType!=='auto'){key=S.curveType; dir=key==='l'||key==='tl'?dL:dT}
+  else if(Ts>=TH&&Ls>=TH) {if(dT!==dL){key=Ts>=Ls?'st':'sl'} else {key='tl';dir=dT}}
+  else if(Ts>=TH) key='mt';
+  else if(Ls>=TH){key=Math.abs(shf)>=2?'tl':'l';dir=dL}
+  if(key==='none') return {key,label:'未见明显侧弯形态',amp:0,comps:[]};
+  const def=CURVES[key];
+  const sev=S.curveType==='auto'?Math.max(Ts,Ls):6;
+  const amp=dir*Math.min(A.u*.35,A.u*.035*sev*S.amp/2);
+  const conv=key[0]==='s'?`胸弯${screenSideName(dir)}凸 + 腰弯${screenSideName(-dir)}凸`:`${screenSideName(dir)}凸`;
+  return {key,label:def.label,conv,amp,comps:def.comps};
+}
+
+// ---------- hands: per-bone sprites driven by 21 hand landmarks ----------
+const FING=[[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+function prepHands(){
+  if(!BJ||!handRaw.length){HS=[];return []}
+  const out=[];
+  handRaw.forEach((h,i)=>{
+    const pts=h.l.map(p=>DEMO?p:toScr(p));
+    let side=null;
+    if(P&&ok(15)&&ok(16)){side=len(sub(pts[0],P[15]))<len(sub(pts[0],P[16]))?'L':'R'}
+    else side=(h.label==='Left')!==(facing==='user'&&!DEMO)?'R':'L';
+    const prev=HS.find(q=>q.side===side);
+    const sm=prev&&prev.pts.length===21?pts.map((p,j)=>add(prev.pts[j],mul(sub(p,prev.pts[j]),.6))):pts;
+    out.push({side,pts:sm});
+  });
+  // two hands on the same side: keep the one nearer that wrist
+  const seen={}; HS=out.filter(h=>seen[h.side]?false:(seen[h.side]=1)); return HS;
+}
+function drawHands(hands){
+  if(!BJ) return;
+  const HA=k=>BJ.anchors['h_'+k], xy=p=>[p[0],p[1]];
+  ctx.save(); ctx.globalAlpha=Math.min(1,.6+.4*S.bright); ctx.globalCompositeOperation=S.style==='xray'?'lighter':'source-over';
+  for(const {side:k,pts:q} of hands){
+    // reflection: compare screen handedness with the model's front projection
+    const mw=BJ.anchors['wrist'+k], mi=HA('mc1'+k)[1], ml=HA('mc4'+k)[1];
+    const cm=(mi[0]-mw[0])*(-(ml[1]-mw[1]))-(-(mi[1]-mw[1]))*(ml[0]-mw[0]);
+    const cs=(q[5].x-q[0].x)*(q[17].y-q[0].y)-(q[5].y-q[0].y)*(q[17].x-q[0].x);
+    const s=Math.sign(cm)===Math.sign(cs)?1:-1;
+    const bone=(key,qa,qb)=>{const [a,b]=HA(key+k);sprite(key+k+'_f',simM(xy(a),xy(b),qa,qb,s))};
+    const ci=[(mi[0]+ml[0])/2,(mi[1]+ml[1])/2];
+    sprite('carp'+k+'_f',simM(xy(mw),ci,q[0],mid(q[5],q[17]),s));
+    bone('mc0',q[1],q[2]); bone('p0',q[2],q[3]); bone('d0',q[3],q[4]);
+    FING.forEach((f,i)=>{const n=i+1, [ba,bb]=HA('mc'+n+k);
+      const r=len(sub(V(ba[0],ba[1]),V(mw[0],mw[1])))/(len(sub(V(bb[0],bb[1]),V(mw[0],mw[1])))||1);
+      bone('mc'+n,lerp(q[0],q[f[0]],r),q[f[0]]); bone('p'+n,q[f[0]],q[f[1]]); bone('m'+n,q[f[1]],q[f[2]]); bone('d'+n,q[f[2]],q[f[3]]);
+    });
+    if(S.labels){label(mid(q[2],q[3]),'指骨',1);label(mid(q[0],q[9]),'掌骨',-1)}
+  }
+  ctx.restore();
+}
+function demoHands(){
+  if(!BJ||!P||!ok(15)) return [];
+  // build 21 landmarks from the model's own joints, placed over the left wrist: checks that bones line up with joints
+  const k='L', HA=n=>BJ.anchors['h_'+n+k], w=BJ.anchors['wrist'+k];
+  const J=[w,HA('mc0')[0],HA('mc0')[1],HA('p0')[1],HA('d0')[1]];
+  for(let i=1;i<5;i++) J.push(HA('mc'+i)[1],HA('p'+i)[1],HA('m'+i)[1],HA('d'+i)[1]);
+  const sc=1.6*A_U(), c=P[15], t=performance.now()/1000;
+  return [{l:J.map(p=>V(c.x+(p[0]-w[0])*sc+Math.sin(t)*4, c.y-(p[1]-w[1])*sc)),label:'Left'}];
+}
+const A_U=()=>P&&ok(11)&&ok(12)?len(sub(P[11],P[12]))/0.31*1:300;
+
 // ---------- analysis ----------
 const VISOK=.45; let P=null;
 const ok=i=>P&&P[i]&&(P[i].visibility??1)>VISOK;
@@ -512,7 +609,8 @@ function renderPanel(A,force){
   badge($('view'),'视角 '+viewName(A.view)+(A.full?'':' · 足部未入镜'),A.view==='turn'||!A.full?'warn':'ok');
   $('metrics').innerHTML=MET.filter(m=>m.view===A.view||(A.view==='turn'&&m.view==='front')).map(m=>{
     const v=EMA[m.k]; if(v==null) return `<tr><td>${m.n}</td><td class="num muted">—</td><td class="st"><span class="badge badge-muted">不可见</span></td></tr>`;
-    const lv=level(m,v); return `<tr><td>${m.n}</td><td class="num">${m.fmt(v)}</td><td class="st"><span class="badge badge-${lv}">${LV[lv]}</span></td></tr>`}).join('');
+    const lv=level(m,v); return `<tr><td>${m.n}</td><td class="num">${m.fmt(v)}</td><td class="st"><span class="badge badge-${lv}">${LV[lv]}</span></td></tr>`}).join('')
+    + (A.CM?`<tr><td>弯型（形态倾向）</td><td class="num" style="font-family:var(--font)">${A.CM.label}${A.CM.conv?' · '+A.CM.conv:''}</td><td class="st"><span class="badge badge-${S.curveType==='auto'?(A.CM.key==='none'?'ok':'warn'):'muted'}">${S.curveType==='auto'?'估计':'示意'}</span></td></tr>`:'');
   $('ovr').hidden=A.view!=='front';
   if(A.view==='front'){const lv=overall();$('risk').innerHTML=`<span class="badge badge-${lv}">${OV[lv][0]}</span> ${OV[lv][1]}`;badge($('ovr'),OV[lv][0],lv)}
   else if(A.view==='side') $('risk').textContent='侧面视角：观察头前伸与躯干前倾。耳屏应大致位于肩峰正上方。';
@@ -568,26 +666,32 @@ function frame(){
     if(landmarker){const ts=performance.now(), vt=vid.currentTime;
       if(vt!==lastVT&&ts-lastTs>=detGap){lastVT=vt;lastTs=ts;try{const t0=performance.now(),r=landmarker.detectForVideo(vid,ts);lastRaw=r.landmarks&&r.landmarks[0]||null;
         detAvg=detAvg*.9+(performance.now()-t0)*.1;detGap=detAvg>28?60:detAvg>18?40:0}catch(e){}}
-      raw=lastRaw}
+      raw=lastRaw;
+      if(handLm && (++handTick % (detAvg+handAvg>30?3:2)===0)){try{const t0=performance.now(),r=handLm.detectForVideo(vid,performance.now()+.5);
+        handRaw=(r.landmarks||[]).map((l,i)=>({l,label:r.handedness?.[i]?.[0]?.categoryName||''})); handAvg=handAvg*.9+(performance.now()-t0)*.1}catch(e){}}}
   } else return;
+  if(DEMO) handRaw=demoHands();
+  let A=null;
   if(raw){
     if(!LM||LM.length!==raw.length) LM=raw.map(p=>({...p})); else raw.forEach((p,i)=>{const q=LM[i];q.x+=(p.x-q.x)*.55;q.y+=(p.y-q.y)*.55;q.visibility=p.visibility});
     P=LM.map(p=>({...toScr(p),visibility:p.visibility}));
-    const A=analyze(P);
-    if(A){
-      for(const m of MET) ema(m.k,A[m.k]);
-      LABELS.length=0;
-      const main=ctx; bx.setTransform(1,0,0,1,0,0); bx.clearRect(0,0,bc.width,bc.height); bx.setTransform(DPR,0,0,DPR,0,0);
-      ctx=bx; drawSkeleton(P,A); ctx=main;
-      ctx.setTransform(1,0,0,1,0,0);
-      if(S.style==='xray'){gx.clearRect(0,0,gc.width,gc.height);gx.drawImage(bc,0,0,gc.width,gc.height);ctx.globalCompositeOperation='lighter';ctx.drawImage(gc,0,0,cv.width,cv.height)}
-      ctx.drawImage(bc,0,0); ctx.globalCompositeOperation='source-over'; ctx.setTransform(DPR,0,0,DPR,0,0);
-      if(S.guides) drawGuides(P,A); if(S.labels) drawLabels();
-      status(A.full?'跟踪中':'足部未入镜',A.full?'ok':'warn');
-      if(sampling) sampling.push(MET.map(m=>EMA[m.k]));
-    } else status('未见肩部与髋部','warn');
-    renderPanel(A);
-  } else if(landmarker||DEMO){status('未检测到受检者','muted');renderPanel(null)}
+    A=analyze(P);
+  } else P=null;
+  const hands=prepHands();
+  if(A||hands.length){
+    LABELS.length=0;
+    const main=ctx; bx.setTransform(1,0,0,1,0,0); bx.clearRect(0,0,bc.width,bc.height); bx.setTransform(DPR,0,0,DPR,0,0);
+    ctx=bx; if(A){for(const m of MET) ema(m.k,A[m.k]); drawSkeleton(P,A,hands)} drawHands(hands); ctx=main;
+    ctx.setTransform(1,0,0,1,0,0);
+    if(S.style==='xray'){gx.clearRect(0,0,gc.width,gc.height);gx.drawImage(bc,0,0,gc.width,gc.height);ctx.globalCompositeOperation='lighter';ctx.drawImage(gc,0,0,cv.width,cv.height)}
+    ctx.drawImage(bc,0,0); ctx.globalCompositeOperation='source-over'; ctx.setTransform(DPR,0,0,DPR,0,0);
+    if(A&&S.guides) drawGuides(P,A); if(S.labels) drawLabels();
+  }
+  if(A){status(A.full?'跟踪中':'足部未入镜',A.full?'ok':'warn'); if(sampling) sampling.push(MET.map(m=>EMA[m.k]))}
+  else if(hands.length) status('手部跟踪中','ok');
+  else if(raw) status('未见肩部与髋部','warn');
+  else if(landmarker||DEMO) status('未检测到受检者','muted');
+  if(raw||landmarker||DEMO) renderPanel(A);
   frames++; const now=performance.now(); if(now-lastF>1000){$('fps').hidden=false;$('fps').textContent=Math.round(frames*1000/(now-lastF))+' fps';frames=0;lastF=now}
 }
 
@@ -606,7 +710,7 @@ $('check').onclick=async()=>{
   const A=analyze(P); renderPanel(A,true);
   const view=A?A.view:'front', lv=overall(), rows=MET.filter(m=>m.view===view||(view==='turn'&&m.view==='front'));
   const lines=rows.map(m=>{const v=EMA[m.k];return v==null?`- ${m.n}：不可见`:`- ${m.n}：${m.fmt(v)}（${LV[level(m,v)]}）`}).join('\n');
-  const rep=`## 患者信息 / Patient\n${pidText()}\n\n## 影像采集 / Acquisition\n手机摄像头实时视频 · ${viewName(view)}视角 · 采样 3s · ${S0.length} 帧 · ${stamp(true)}\n\n## 形态学观察 / Morphology (initial impressions only)\n${lines}\n- 整体：${OV[lv][0]}。${OV[lv][1]}\n- 本工具不测量 Cobb 角。Cobb 角分级（SRS）需依据 X 光片：10°–25° 轻度，25°–45° 中度，> 45° 重度。\n\n## 免责声明 / Disclaimer\n${DISCLAIMER}`;
+  const rep=`## 患者信息 / Patient\n${pidText()}\n\n## 影像采集 / Acquisition\n手机摄像头实时视频 · ${viewName(view)}视角 · 采样 3s · ${S0.length} 帧 · ${stamp(true)}\n\n## 形态学观察 / Morphology (initial impressions only)\n${lines}${A&&view==='front'?(()=>{const c=curveModel(A);return `\n- 弯型（形态倾向，${S.curveType==='auto'?'体表估计':'手动示意'}）：${c.label}${c.conv?'，'+c.conv:''}`})():''}\n- 整体：${OV[lv][0]}。${OV[lv][1]}\n- 弯型按 SRS 顶椎部位命名（胸弯 T6–T11/12、胸腰弯 T12–L1、腰弯 L1/2–L4），仅由肩、骨盆和躯干位置推测。Lenke 分型需站立全脊柱 X 光与侧屈位片，本工具无法判断。\n- 本工具不测量 Cobb 角。Cobb 角分级（SRS）需依据 X 光片：10°–25° 轻度，25°–45° 中度，> 45° 重度。\n\n## 免责声明 / Disclaimer\n${DISCLAIMER}`;
   $('report').textContent=rep; $('copyRep').disabled=false;
   HIST.unshift({pid:pidText(),time:stamp(true),kind:lv,label:OV[lv][0]}); HIST=HIST.slice(0,20);
   try{localStorage.setItem('ca_hist',JSON.stringify(HIST))}catch(e){} drawHist();
