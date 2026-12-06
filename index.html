@@ -534,11 +534,11 @@ function prepHands(){
 }
 function drawHands(hands){
   if(!BJ) return;
-  const HA=k=>BJ.anchors['h_'+k], xy=p=>[p[0],p[1]];
+  const HA=k=>BJ.anchors['h_'+k], HO=k=>BJ.anchors['ho_'+k]||HA(k), xy=p=>[p[0],p[1]];
   ctx.save(); ctx.globalAlpha=Math.min(1,.6+.4*S.bright); ctx.globalCompositeOperation=S.style==='xray'?'lighter':'source-over';
   for(const {side:k,pts:q} of hands){
     // reflection: compare screen handedness with the model's front projection
-    const mw=BJ.anchors['wrist'+k], mi=HA('mc1'+k)[1], ml=HA('mc4'+k)[1];
+    const mw=BJ.anchors['wrist'+k], mi=HO('mc1'+k)[1], ml=HO('mc4'+k)[1];
     const cm=(mi[0]-mw[0])*(-(ml[1]-mw[1]))-(-(mi[1]-mw[1]))*(ml[0]-mw[0]);
     const cs=(q[5].x-q[0].x)*(q[17].y-q[0].y)-(q[5].y-q[0].y)*(q[17].x-q[0].x);
     const s=Math.sign(cm)===Math.sign(cs)?1:-1;
@@ -546,20 +546,23 @@ function drawHands(hands){
     const ci=[(mi[0]+ml[0])/2,(mi[1]+ml[1])/2];
     sprite('carp'+k+'_f',simM(xy(mw),ci,q[0],mid(q[5],q[17]),s));
     bone('mc0',q[1],q[2]); bone('p0',q[2],q[3]); bone('d0',q[3],q[4]);
-    FING.forEach((f,i)=>{const n=i+1, [ba,bb]=HA('mc'+n+k);
+    FING.forEach((f,i)=>{const n=i+1, [ba,bb]=HO('mc'+n+k);
       const r=len(sub(V(ba[0],ba[1]),V(mw[0],mw[1])))/(len(sub(V(bb[0],bb[1]),V(mw[0],mw[1])))||1);
       bone('mc'+n,lerp(q[0],q[f[0]],r),q[f[0]]); bone('p'+n,q[f[0]],q[f[1]]); bone('m'+n,q[f[1]],q[f[2]]); bone('d'+n,q[f[2]],q[f[3]]);
     });
-    if(S.labels){label(mid(q[2],q[3]),L('指骨','Phalanges'),1);label(mid(q[0],q[9]),L('掌骨','Metacarpals'),-1)}
+    if(S.labels){const o=q[17].x>q[2].x?1:-1;label(mid(q[14],q[15]),L('指骨','Phalanges'),o);label(mid(q[0],q[13]),L('掌骨','Metacarpals'),o)}
   }
   ctx.restore();
 }
 function demoHands(){
   if(!BJ||!P||!ok(15)) return [];
   // build 21 landmarks from the model's own joints, placed over the left wrist: checks that bones line up with joints
-  const k='L', HA=n=>BJ.anchors['h_'+n+k], w=BJ.anchors['wrist'+k];
-  const J=[w,HA('mc0')[0],HA('mc0')[1],HA('p0')[1],HA('d0')[1]];
-  for(let i=1;i<5;i++) J.push(HA('mc'+i)[1],HA('p'+i)[1],HA('m'+i)[1],HA('d'+i)[1]);
+  // open hand: each finger continues along its metacarpal, with true bone lengths
+  const k='L', HO=n=>BJ.anchors['ho_'+n+k]||BJ.anchors['h_'+n+k], BL=n=>{const [a,b]=BJ.anchors['h_'+n+k];return Math.hypot(b[0]-a[0],b[1]-a[1])}, w=BJ.anchors['wrist'+k];
+  const ray=(i,names)=>{const [a,b]=HO('mc'+i);const d=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(...d);let p=b;const o=[b];
+    for(const n of names){const m=BL(n+i);p=[p[0]+d[0]/l*m,p[1]+d[1]/l*m];o.push(p)}return o};
+  const J=[w,HO('mc0')[0],...ray(0,['p','d'])];
+  for(let i=1;i<5;i++) J.push(...ray(i,['p','m','d']));
   const sc=1.6*A_U(), c=P[15], t=performance.now()/1000;
   return [{l:J.map(p=>V(c.x+(p[0]-w[0])*sc+Math.sin(t)*4, c.y-(p[1]-w[1])*sc)),label:'Left'}];
 }

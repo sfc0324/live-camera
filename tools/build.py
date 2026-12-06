@@ -74,15 +74,26 @@ def axis_ends(pos, ref):
     a=pos[t<t.min()+0.12*(t.max()-t.min())].mean(0); b=pos[t>t.max()-0.12*(t.max()-t.min())].mean(0)
     # proximal = closer to ref
     return (a,b) if np.linalg.norm(a-ref)<np.linalg.norm(b-ref) else (b,a)
-extra={}; HA={}
+extra={}; HA={}; HO={}
+# Each finger bone is curled toward the camera in the model, so a front view shortens it.
+# Turn every bone so that its long axis is in the image plane and the palm faces the camera.
+def straight(pos,idx,a,b,n):
+    L=np.linalg.norm(b-a); d=(b-a)/L; z=n-(n@d)*d; z/=np.linalg.norm(z); x=np.cross(d,z)
+    R=np.stack([x,d,z]); return ((pos-a)@R.T+a,idx),(a,a+np.array([0,L,0]))
+PN={}
+for s in ['Left','Right']:
+    k=s[0]; wr=A['wrist'+k]
+    c1=mesh(byname[f'{s} second metacarpal bone'][0])[0].mean(0); c4=mesh(byname[f'{s} fifth metacarpal bone'][0])[0].mean(0)
+    n=np.cross(c4-wr,c1-wr); n/=np.linalg.norm(n); PN[k]=n if n[2]>0 else -n
+    print('palm normal',k,PN[k].round(3))
 for s in ['Left','Right']:
     k=s[0]; wr=A['wrist'+k]
     for i,f in enumerate(['thumb','index','middle','ring','little']):
-        p=byname[f'{s} {MCN[i]} metacarpal bone'][0]; pos,idx=mesh(p); extra[f'mc{i}{k}']=(pos,idx)
-        HA[f'mc{i}{k}']=axis_ends(pos,wr)
+        p=byname[f'{s} {MCN[i]} metacarpal bone'][0]; pos,idx=mesh(p); key=f'mc{i}{k}'
+        HO[key]=axis_ends(pos,wr); extra[key],HA[key]=straight(pos,idx,*HO[key],PN[k])
         for ph in (['Proximal','Distal'] if f=='thumb' else ['Proximal','Middle','Distal']):
             nm=f'{ph} phalanx of {s.lower()} {FING[f]}'; p=byname[nm][0]; pos,idx=mesh(p); key=f'{ph[0].lower()}{i}{k}'
-            extra[key]=(pos,idx); HA[key]=axis_ends(pos,wr)
+            HO[key]=axis_ends(pos,wr); extra[key],HA[key]=straight(pos,idx,*HO[key],PN[k])
     carp=[p for p in G['hand'+k] if re.search(r'(capitate|hamate|lunate|pisiform|scaphoid|trapezium|trapezoid|triquetral)',p['name'],re.I)]
     P2=[];I2=[];o=0
     for p in carp:
@@ -97,4 +108,5 @@ for g,(pos,idx) in extra.items():
     o=out.tell(); out.write(pos.astype('<f4').tobytes()); out.write(nrm.astype('<f4').tobytes()); out.write(idx.astype('<u4').tobytes())
     meta['groups'][g]={'off':o,'nv':len(pos),'ni':idx.size,'min':pos.min(0).tolist(),'max':pos.max(0).tolist(),'pxm':2400,'frontOnly':1}
 for g,(a,b) in HA.items(): meta['anchors']['h_'+g]=[[float(x) for x in a],[float(x) for x in b]]
+for g,(a,b) in HO.items(): meta['anchors']['ho_'+g]=[[float(x) for x in a],[float(x) for x in b]]
 json.dump(meta,open('groups.json','w')); print('hand groups',len(extra))
