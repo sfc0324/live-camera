@@ -11,7 +11,7 @@
    PICTURE: 全屏实时画面，骨骼发光叠在人身上
    COLOUR and TYPE: 深夜蓝 #05080f，骨骼冰蓝 #bfe6ff，正常绿 #57d98a，注意橙 #ffb347，偏高红 #ff5d73；系统字体
    LAYOUT: 画面铺满；手机上检查单是底部抽屉，宽屏时是右侧栏 */
-:root{--bg:#05080f;--panel:rgba(14,19,32,.88);--line:#263049;--fg:#eef2fa;--dim:#8d97b3;--acc:#7fd1ff;--ok:#57d98a;--warn:#ffb347;--bad:#ff5d73}
+:root{--bg:#05080f;--panel:rgba(12,16,28,.94);--line:#263049;--fg:#eef2fa;--dim:#8d97b3;--acc:#7fd1ff;--ok:#57d98a;--warn:#ffb347;--bad:#ff5d73}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
   font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
@@ -25,7 +25,7 @@ video{display:none}
 #rec{display:none;background:var(--bad);color:#fff;border-color:var(--bad)}#rec.on{display:inline-block}
 .sp{flex:1}
 #panel{position:fixed;z-index:3;left:0;right:0;bottom:0;max-height:58vh;overflow:auto;background:var(--panel);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);border-radius:18px 18px 0 0;
+  border-top:1px solid var(--line);border-radius:18px 18px 0 0;
   padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);transition:transform .25s}
 #panel.min{transform:translateY(calc(100% - 132px - env(safe-area-inset-bottom)))}
 #grab{display:block;margin:0 auto 6px;width:100%;height:22px;border:0;background:none;cursor:pointer}
@@ -126,8 +126,7 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), vid = $('vid'); let ctx = cv.getContext('2d');
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1100);
-const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/' +
-  (MOBILE ? 'pose_landmarker_lite/float16/1/pose_landmarker_lite.task' : 'pose_landmarker_full/float16/1/pose_landmarker_full.task');
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const DEMO = location.hash === '#demo';
 
 // ---------- settings ----------
@@ -156,27 +155,29 @@ const mid=(a,b)=>mul(add(a,b),.5), lerp=(a,b,t)=>add(a,mul(sub(b,a),t));
 const deg=r=>r*180/Math.PI;
 
 // ---------- camera ----------
-let facing='environment', stream=null, landmarker=null, lastTs=-1, LM=null, vis=null;
-async function loadModel(){
-  if(landmarker||DEMO) return;
+let facing='environment', stream=null, landmarker=null, lastTs=-1, lastVT=-1, lastRaw=null, detAvg=15, detGap=0, LM=null;
+let modelP=null;
+function loadModel(){ if(DEMO) return Promise.resolve(); return modelP||(modelP=_load().catch(e=>{modelP=null;throw e})) }
+async function _load(){
   status('正在加载人体识别模型…');
   const vision = await import(MP + '/vision_bundle.mjs');
   const files = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
   const mk = d => vision.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1,
     minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
   try{landmarker = await mk('GPU')}catch(e){landmarker = await mk('CPU')}
+  status(vid.srcObject?'站远一点，让头到脚都入镜':'模型已就绪，点按钮打开摄像头', 'ok');
 }
 async function start(f){
   facing=f; $('msg').textContent='';
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('msg').textContent='需要用 https 网址打开才能用摄像头。';return}
   if(stream) stream.getTracks().forEach(t=>t.stop());
   try{
-    stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}}});
+    stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}});
     vid.srcObject=stream; await vid.play().catch(()=>{});
     $('intro').style.display='none';
     S.shoot = facing==='user' ? 'front' : S.shoot; save(); sync();
     await loadModel();
-    status('站远一点，让头到脚都入镜','warn');
+    if(landmarker) status('站远一点，让头到脚都入镜','warn');
   }catch(e){
     $('msg').textContent = e.name==='NotAllowedError' ? '摄像头权限被拒绝，请在浏览器设置里允许后刷新。' : '打不开摄像头或模型：'+e.message;
     $('intro').style.display='grid';
@@ -206,7 +207,7 @@ function demoPose(t){
 // ---------- mapping video -> screen ----------
 let W=0,H=0,DPR=1, fit={k:1,ox:0,oy:0,vw:1,vh:1};
 let bc=document.createElement('canvas'),bx=bc.getContext('2d'),gc=document.createElement('canvas'),gx=gc.getContext('2d');
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=W*DPR;bc.height=H*DPR;gc.width=Math.ceil(W/6);gc.height=Math.ceil(H/6)}
+function resize(){DPR=MOBILE?1:Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=W*DPR;bc.height=H*DPR;gc.width=Math.ceil(W/6);gc.height=Math.ceil(H/6)}
 function area(){return innerWidth>=900?{w:W-370,h:H,y:0}:{w:W,h:H-120,y:0}}
 function fitTo(vw,vh){const a=area(),k=Math.min(a.w/vw,a.h/vh);return {vw,vh,k,ox:(a.w-vw*k)/2,oy:a.y+(a.h-vh*k)/2}}
 addEventListener('resize',resize); resize();
@@ -403,7 +404,7 @@ const LV={ok:'正常',warn:'轻度',bad:'偏高'};
 
 let lastPanel=0;
 function renderPanel(A,force){
-  const now=performance.now(); if(!force&&now-lastPanel<250) return; lastPanel=now;
+  const now=performance.now(); if(!force&&now-lastPanel<500) return; lastPanel=now;
   if(!A){$('view').textContent='视角：没看到人';$('metrics').innerHTML='';$('risk').textContent='站到画面里，头到脚都入镜。';return}
   $('view').textContent='视角：'+({front:S.shoot==='back'?'背面':'正面',side:'侧面',turn:'斜着，请正对或侧对镜头'}[A.view])+(A.full?'':' · 脚没入镜');
   const rows=MET.filter(m=>m.view===A.view||(A.view==='turn'&&m.view==='front')).map(m=>{
@@ -467,7 +468,10 @@ function frame(){
     const vw=vid.videoWidth,vh=vid.videoHeight; fit=fitTo(vw,vh); const k=fit.k;
     ctx.save(); if(mirror()){ctx.translate(fit.ox*2+vw*k,0);ctx.scale(-1,1)} ctx.drawImage(vid,fit.ox,fit.oy,vw*k,vh*k); ctx.restore();
     ctx.fillStyle=`rgba(4,7,14,${1-S.real})`;ctx.fillRect(fit.ox,fit.oy,vw*k,vh*k);
-    if(landmarker){const ts=performance.now(); if(ts>lastTs){lastTs=ts; try{const r=landmarker.detectForVideo(vid,ts); raw=r.landmarks&&r.landmarks[0]||null}catch(e){}}}
+    if(landmarker){const ts=performance.now(); const vt=vid.currentTime;
+      if(vt!==lastVT && ts-lastTs>=detGap){lastVT=vt;lastTs=ts; try{const t0=performance.now();const r=landmarker.detectForVideo(vid,ts); lastRaw=r.landmarks&&r.landmarks[0]||null;
+        const dt=performance.now()-t0; detAvg=detAvg*.9+dt*.1; detGap=detAvg>28?60:detAvg>18?40:0}catch(e){}}
+      raw=lastRaw}
   } else return;
   if(raw){
     // smooth landmarks lightly
@@ -481,7 +485,7 @@ function frame(){
       ctx=bx; drawSkeleton(P,A); ctx=main;
       ctx.setTransform(1,0,0,1,0,0);
       if(S.style==='xray'){gx.clearRect(0,0,gc.width,gc.height);gx.drawImage(bc,0,0,gc.width,gc.height);
-        ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.9;ctx.drawImage(gc,0,0,cv.width,cv.height);ctx.drawImage(gc,0,0,cv.width,cv.height);ctx.globalAlpha=1}
+        ctx.globalCompositeOperation='lighter';ctx.drawImage(gc,0,0,cv.width,cv.height)}
       ctx.drawImage(bc,0,0); ctx.globalCompositeOperation='source-over'; ctx.setTransform(DPR,0,0,DPR,0,0); if(S.guides) drawGuides(P,A); if(S.labels) drawLabels();
       status(A.full?'正在跟踪全身':'脚没入镜，退后一点',A.full?'ok':'warn');
       if(sampling) sampling.push(MET.map(m=>EMA[m.k]));
@@ -537,6 +541,7 @@ $('save').onclick=async()=>{if(!lastBlob)return;const f=new File([lastBlob],last
 if(DEMO){$('intro').style.display='none';S.shoot='front';sync()}
 status(DEMO?'演示模式（假人）':'点按钮打开摄像头');
 frame();
+if(!DEMO) loadModel().catch(e=>status('模型下载失败，请检查网络后刷新','bad'));
 }
 </script>
 </body>
