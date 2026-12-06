@@ -1,0 +1,38 @@
+<!doctype html><canvas id=c></canvas><script>
+const PXM=600, PAD=8;
+async function run(){
+  const meta=await (await fetch('groups.json')).json(); const buf=await (await fetch('groups.bin')).arrayBuffer();
+  const c=document.getElementById('c'); const gl=c.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:true,alpha:true});
+  gl.getExtension('OES_element_index_uint');
+  const vs=`attribute vec3 p;attribute vec3 n;uniform vec4 box;uniform int side;varying float f;
+  void main(){vec2 q=side==1?vec2(p.z,p.y):vec2(p.x,p.y);float d=side==1?n.x:n.z;f=abs(d);
+  gl_Position=vec4((q.x-box.x)/box.z*2.-1.,(q.y-box.y)/box.w*2.-1.,0.,1.);}`;
+  const fs=`precision highp float;varying float f;uniform float gain;void main(){float e=pow(1.-f,1.6)*.92+.08;gl_FragColor=vec4(gain*e);}`;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+  const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pg);gl.useProgram(pg);
+  const pl=gl.getAttribLocation(pg,'p'),nl=gl.getAttribLocation(pg,'n');
+  const out={};
+  for(const [g,m] of Object.entries(meta.groups)){
+    for(const side of [0,1]){
+      const ax=side?2:0; const x0=m.min[ax],x1=m.max[ax],y0=m.min[1],y1=m.max[1];
+      const w=Math.ceil((x1-x0)*PXM)+PAD*2,h=Math.ceil((y1-y0)*PXM)+PAD*2;
+      c.width=w;c.height=h;gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+      const bx=[x0-PAD/PXM,y0-PAD/PXM,w/PXM,h/PXM];
+      gl.uniform4f(gl.getUniformLocation(pg,'box'),...bx);gl.uniform1i(gl.getUniformLocation(pg,'side'),side);
+      gl.uniform1f(gl.getUniformLocation(pg,'gain'),g==='head'||g==='thorax'||g.startsWith('hand')||g.startsWith('foot')?0.05:0.09);
+      const P=new Float32Array(buf,m.off,m.nv*3),N=new Float32Array(buf,m.off+m.nv*12,m.nv*3),I=new Uint32Array(buf,m.off+m.nv*24,m.ni);
+      const b1=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b1);gl.bufferData(gl.ARRAY_BUFFER,P,gl.STATIC_DRAW);gl.enableVertexAttribArray(pl);gl.vertexAttribPointer(pl,3,gl.FLOAT,false,0,0);
+      const b2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b2);gl.bufferData(gl.ARRAY_BUFFER,N,gl.STATIC_DRAW);gl.enableVertexAttribArray(nl);gl.vertexAttribPointer(nl,3,gl.FLOAT,false,0,0);
+      const b3=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b3);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);
+      gl.drawElements(gl.TRIANGLES,m.ni,gl.UNSIGNED_INT,0);
+      const px=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+      // channel R as intensity, flip y
+      const a=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)a[(h-1-y)*w+x]=px[(y*w+x)*4];
+      out[g+(side?'_s':'_f')]={w,h,box:bx,data:btoa(String.fromCharCode.apply(null,a.length<60000?a:[]))||null,raw:Array.from(a)};
+      [b1,b2,b3].forEach(b=>gl.deleteBuffer(b));
+    }
+  }
+  return out;
+}
+</script>

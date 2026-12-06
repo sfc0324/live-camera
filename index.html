@@ -211,7 +211,7 @@ footer.site .latin{color:var(--bamboo-deep)}
     </section>
   </aside>
 </main>
-<footer class="site">Cobb Angels · 一脊一竹 · <span class="latin">One Spine, One Bamboo</span> · 画面仅在本机处理，不上传</footer>
+<footer class="site">Cobb Angels · 一脊一竹 · <span class="latin">One Spine, One Bamboo</span> · 画面仅在本机处理，不上传<br>Anatomy models: BodyParts3D 4.0, © The Database Center for Life Science (DBCLS), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. 网格经 Human Atlas / Dagno 简化；本站将骨骼渲染为 X 光贴图并按人体姿态变形。<a href="https://github.com/sfc0324/live-camera/blob/main/ATTRIBUTION.md">来源与改动</a></footer>
 
 <video id="vid" playsinline muted autoplay></video>
 <div id="toasts" aria-live="polite"></div>
@@ -340,94 +340,108 @@ function fitTo(vw,vh){const k=Math.min(W/vw,H/vh);return {vw,vh,k,ox:(W-vw*k)/2,
 const mirror=()=>facing==='user'&&!DEMO;
 function toScr(p){let x=p.x*fit.vw, y=p.y*fit.vh; if(mirror()) x=fit.vw-x; return V(fit.ox+x*fit.k, fit.oy+y*fit.k)}
 
-// ---------- bones ----------
-let BONE, FILL, LW;
-function styleSet(u){
-  const b=S.bright;
-  if(S.style==='xray'){BONE=`rgba(205,235,255,${Math.min(1,.85*b)})`;FILL=`rgba(170,215,255,${.16*b})`;}
-  else{BONE=`rgba(110,100,82,${Math.min(1,.9*b)})`;FILL=`rgba(240,233,214,${Math.min(1,.92*b)})`;}
-  LW=Math.max(1,u*.012);
+// ---------- bones: BodyParts3D sprites ----------
+let BJ=null, ATL={};
+(async()=>{try{
+  const [j,img]=await Promise.all([fetch('bones.json').then(r=>r.json()),new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='bones.png'})]);
+  for(const [k,col] of [['xray','#dcefff'],['solid','#efe4c8']]){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');
+    x.drawImage(img,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);ATL[k]=c}
+  BJ=j;
+}catch(e){toast('骨骼模型加载失败。请检查网络后刷新。','err')}})();
+const AN=k=>BJ.anchors[k];
+// model point (u,v) in metres, v up. s=±1 horizontal reflection. Returns affine [a,b,c,d,e,f]: sx=a*u+c*v+e, sy=b*u+d*v+f
+function simM(p1,p2,q1,q2,s){
+  const m1=V(s*p1[0],-p1[1]), m2=V(s*p2[0],-p2[1]), dp=sub(m2,m1), dq=sub(q2,q1), den=dp.x*dp.x+dp.y*dp.y||1;
+  const zr=(dq.x*dp.x+dq.y*dp.y)/den, zi=(dq.y*dp.x-dq.x*dp.y)/den;
+  return [s*zr, s*zi, zi, -zr, -zr*m1.x+zi*m1.y+q1.x, -zi*m1.x-zr*m1.y+q1.y];
 }
-function shape(fn){ctx.beginPath();fn();ctx.fillStyle=FILL;ctx.fill();ctx.strokeStyle=BONE;ctx.lineWidth=LW;ctx.stroke()}
-function longBone(a,b,w){
-  const d=nrm(sub(b,a)), n=perp(d), r=w*.5;
-  shape(()=>{
-    const a1=add(a,mul(d,r*.6)), b1=sub(b,mul(d,r*.6)), hw=w*.28, m=mid(a1,b1);
-    ctx.moveTo(a1.x+n.x*hw,a1.y+n.y*hw);
-    ctx.quadraticCurveTo(m.x+n.x*hw*.75,m.y+n.y*hw*.75,b1.x+n.x*hw,b1.y+n.y*hw);
-    ctx.lineTo(b1.x-n.x*hw,b1.y-n.y*hw);
-    ctx.quadraticCurveTo(m.x-n.x*hw*.75,m.y-n.y*hw*.75,a1.x-n.x*hw,a1.y-n.y*hw);ctx.closePath();
-    for(const [c,s] of [[a,1],[b,-1]]) for(const k of [-1,1]){const q=add(add(c,mul(n,k*r*.42)),mul(d,s*r*.2));ctx.moveTo(q.x+r*.55,q.y);ctx.arc(q.x,q.y,r*.55,0,7)}
-  });
+function lsqM(src,dst){ // affine least squares, src [[u,v]], dst [V]
+  let A=[[0,0,0],[0,0,0],[0,0,0]], bx=[0,0,0], by=[0,0,0];
+  src.forEach((p,i)=>{const r=[p[0],p[1],1];for(let a=0;a<3;a++){for(let b=0;b<3;b++)A[a][b]+=r[a]*r[b];bx[a]+=r[a]*dst[i].x;by[a]+=r[a]*dst[i].y}});
+  const sol=b=>{const M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<3;i++){let p=i;for(let k=i+1;k<3;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];
+    for(let k=0;k<3;k++)if(k!==i){const f=M[k][i]/(M[i][i]||1e-9);for(let j=i;j<4;j++)M[k][j]-=f*M[i][j]}}return [M[0][3]/M[0][0],M[1][3]/M[1][1],M[2][3]/M[2][2]]};
+  const X=sol(bx),Y=sol(by); return [X[0],Y[0],X[1],Y[1],X[2],Y[2]];
 }
-function ell(c,rx,ry,rot,fillIt=true){ctx.beginPath();ctx.ellipse(c.x,c.y,Math.max(1,rx),Math.max(1,ry),rot,0,7);if(fillIt){ctx.fillStyle=FILL;ctx.fill()}ctx.strokeStyle=BONE;ctx.lineWidth=LW;ctx.stroke()}
-function flesh(a,b,w){ctx.strokeStyle=S.style==='xray'?'rgba(90,150,230,.10)':'rgba(255,200,170,.07)';ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+const apply=(M,p)=>V(M[0]*p[0]+M[2]*p[1]+M[4], M[1]*p[0]+M[3]*p[1]+M[5]);
+const mscale=M=>Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2]));
+function sprite(key,M,dx=0,dy=0){
+  const sp=BJ.sprites[key]; if(!sp) return; const [rx,ry,rw,rh]=sp.r, [x0,y0,,bh]=sp.box, k=1/BJ.pxm, top=y0+bh;
+  // pixel (px,py) -> model (x0+px*k, top-py*k) -> screen
+  ctx.setTransform(DPR*M[0]*k, DPR*M[1]*k, -DPR*M[2]*k, -DPR*M[3]*k, DPR*(M[0]*x0+M[2]*top+M[4]+dx), DPR*(M[1]*x0+M[3]*top+M[5]+dy));
+  ctx.drawImage(ATL[S.style],rx,ry,rw,rh,0,0,rw,rh);
+}
+// re-orient a limb transform to keep scale from 'ref' but direction from p->q
 const LABELS=[]; function label(p,t,side){LABELS.push({p,t,side})}
-
+const VERT=['C1','C2','C3','C4','C5','C6','C7','T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12','L1','L2','L3','L4','L5'];
 function drawSkeleton(P, A){
-  const {u, up, sh, hp, T, spine} = A;
-  styleSet(u); ctx.save();
-  const fw=u*.34;
-  for(const [a,b,w] of [[11,13,.55],[13,15,.45],[12,14,.55],[14,16,.45],[23,25,.95],[25,27,.6],[24,26,.95],[26,28,.6]]) if(ok(a)&&ok(b)) flesh(P[a],P[b],fw*w);
-  flesh(sh,hp,u*1.05);
-  // skull
-  const eL=P[7],eR=P[8], eM=mid(eL,eR), ed=Math.max(len(sub(eL,eR)),u*.42), ang=Math.atan2(eL.y-eR.y,eL.x-eR.x);
-  const hUp=up, sc=add(eM,mul(hUp,ed*.35));
-  ell(sc,ed*.62,ed*.78,ang);
-  if(ok(2)&&ok(5)) for(const i of [2,5]) ell(add(P[i],mul(hUp,ed*.02)),ed*.13,ed*.11,ang,false);
-  const nose=P[0];
-  shape(()=>{const a=add(nose,mul(hUp,ed*.1)),n=perp(hUp);ctx.moveTo(a.x,a.y);const l=add(sub(nose,mul(hUp,ed*.05)),mul(n,ed*.06)),r=sub(sub(nose,mul(hUp,ed*.05)),mul(n,ed*.06));ctx.lineTo(l.x,l.y);ctx.lineTo(r.x,r.y);ctx.closePath()});
-  const mM=ok(9)&&ok(10)?mid(P[9],P[10]):sub(nose,mul(hUp,ed*.2)), chin=sub(mM,mul(hUp,ed*.28));
-  const jL=add(eL,mul(hUp,-ed*.05)), jR=add(eR,mul(hUp,-ed*.05)), c1=add(chin,mul(sub(eL,eR),.35)), c2=add(chin,mul(sub(eR,eL),.35));
-  ctx.beginPath();ctx.moveTo(jL.x,jL.y);ctx.quadraticCurveTo(c1.x,c1.y,chin.x,chin.y);ctx.quadraticCurveTo(c2.x,c2.y,jR.x,jR.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*1.8;ctx.stroke();
-  {const n=nrm(sub(eL,eR));for(let i=-4;i<=4;i++){const p=add(mM,mul(n,i*ed*.035));ctx.beginPath();ctx.rect(p.x-ed*.014,p.y-ed*.025,ed*.028,ed*.05);ctx.strokeStyle=BONE;ctx.lineWidth=LW*.7;ctx.stroke()}}
-  label(sc,'颅骨',1); label(chin,'下颌骨',-1);
+  if(!BJ) return;
+  const side=A.view==='side';
+  ctx.save(); ctx.globalAlpha=Math.min(1,.55+.45*S.bright); ctx.globalCompositeOperation=S.style==='xray'?'lighter':'source-over';
+  const uv=(k)=>side?[AN(k)[2],AN(k)[1]]:[AN(k)[0],AN(k)[1]];
+  const sfx=side?'_s':'_f';
+  let s, Mt;
+  if(!side){
+    s = P[11].x > P[12].x ? 1 : -1;   // person's left on screen right = seen from the front, unmirrored
+    Mt = lsqM(['shoulderL','shoulderR','hipL','hipR'].map(k=>{const p=uv(k);return [s*p[0],p[1]]}),[P[11],P[12],P[23],P[24]]);
+    Mt=[Mt[0]*s,Mt[1]*s,Mt[2],Mt[3],Mt[4],Mt[5]];
+  } else {
+    const near=(P[11].visibility??1)>=(P[12].visibility??1)?11:12, ear=near===11?7:8;
+    s = ok(0)&&ok(ear) ? (P[0].x>P[ear].x?1:-1) : 1;
+    const ms=mid(V(...uv('shoulderL')),V(...uv('shoulderR'))), mh=mid(V(...uv('hipL')),V(...uv('hipR')));
+    Mt = simM([ms.x,ms.y],[mh.x,mh.y],mid(P[11],P[12]),mid(P[23],P[24]),s);
+  }
+  const lim=(a,b,qa,qb)=>simM(uv(a),uv(b),qa,qb,s);
+  const keepScale=(M,ref)=>{const k=mscale(ref)/(mscale(M)||1);return [M[0]*k,M[1]*k,M[2]*k,M[3]*k,0,0]};
+  const anchorAt=(M,a,q)=>{const p=apply(M,uv(a));return [M[0],M[1],M[2],M[3],M[4]+q.x-p.x,M[5]+q.y-p.y]};
+  // spine curve offset (screen space, perpendicular to trunk)
+  const n0=perp(A.up), cAmp=side?0:Math.max(-1,Math.min(1,(EMA.curve??0)/12))*A.u*.18;
+  const c7=apply(Mt,uv('c_C7')), l5=apply(Mt,uv('c_L5'));
+  // pelvis, sacrum, legs
+  sprite('pelvis'+sfx,Mt); sprite('sacrum'+sfx,Mt);
+  for(const [k,h,kn,an,toe] of [['L',23,25,27,31],['R',24,26,28,32]]){
+    if(!(ok(h)&&ok(kn))) continue;
+    const Mf=lim('hip'+k,'knee'+k,P[h],P[kn]); sprite('fem'+k+sfx,Mf); sprite('pat'+k+sfx,Mf);
+    if(ok(an)){const Ml=lim('knee'+k,'ankle'+k,P[kn],P[an]); sprite('leg'+k+sfx,Ml);
+      let Mfo=Ml; if(ok(toe)&&side){const d=lim('ankle'+k,'toe'+k,P[an],P[toe]);Mfo=anchorAt(keepScale(d,Ml),'ankle'+k,P[an])}
+      else Mfo=anchorAt(Ml,'ankle'+k,P[an]);
+      sprite('foot'+k+sfx,Mfo)}
+  }
   // spine
-  spine.forEach((v,i)=>{const s=v.size, n=perp(v.dir);
-    ctx.beginPath();ctx.ellipse(v.p.x,v.p.y,s*.95,s*.5,Math.atan2(n.y,n.x),0,7);ctx.fillStyle=FILL;ctx.fill();ctx.strokeStyle=BONE;ctx.lineWidth=LW;ctx.stroke();
-    if(i>=7&&i<24) for(const k of [-1,1]){const q=add(v.p,mul(n,k*s*1.15));ctx.beginPath();ctx.moveTo(v.p.x+n.x*k*s*.9,v.p.y+n.y*k*s*.9);ctx.lineTo(q.x,q.y);ctx.stroke()}
-  });
-  label(spine[3].p,'颈椎',-1); label(spine[13].p,'胸椎',-1); label(spine[21].p,'腰椎',-1);
-  // ribs
-  for(let i=0;i<12;i++){
-    const v=spine[7+i], n=perp(v.dir), wid=u*(.22+.2*Math.sin(Math.min(1,(i+1)/8)*Math.PI/2)-(i>7?(i-7)*.035:0)), drop=T*(.05+.012*i);
-    for(const k of [-1,1]){const a=add(v.p,mul(n,k*u*.03)), c=add(add(v.p,mul(n,k*wid*1.12)),mul(v.dir,-T*.01)), e=add(add(v.p,mul(n,k*wid*.78)),mul(v.dir,-drop));
-      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,e.x,e.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*(i<10?2.2:1.6);ctx.stroke()}
+  VERT.forEach((v,i)=>{const c=apply(Mt,uv('c_'+v)); let off=V(0,0);
+    if(i>=7){const t=Math.max(0,Math.min(1,len(sub(c,c7))/(len(sub(l5,c7))||1)));off=mul(n0,cAmp*Math.sin(t*Math.PI))}
+    sprite(v+sfx,Mt,off.x,off.y)});
+  // thorax & shoulder girdle
+  sprite('thorax'+sfx,Mt); for(const k of ['L','R']){sprite('scap'+k+sfx,Mt);sprite('clav'+k+sfx,Mt)}
+  // arms
+  for(const [k,sh,el,wr,i1,i2] of [['L',11,13,15,17,19],['R',12,14,16,18,20]]){
+    if(!(ok(sh)&&ok(el))) continue;
+    sprite('hum'+k+sfx,lim('shoulder'+k,'elbow'+k,P[sh],P[el]));
+    if(ok(wr)){const Mfo=lim('elbow'+k,'wrist'+k,P[el],P[wr]); sprite('fore'+k+sfx,Mfo);
+      let Mh=anchorAt(Mfo,'wrist'+k,P[wr]);
+      if(P[i1]&&P[i2]){const kn=mid(P[i1],P[i2]);Mh=anchorAt(keepScale(lim('wrist'+k,'knuckle'+k,P[wr],kn),Mfo),'wrist'+k,P[wr])}
+      sprite('hand'+k+sfx,Mh)}
   }
-  const st0=lerp(spine[7].p,spine[18].p,.04), st1=lerp(spine[7].p,spine[18].p,.55);
-  longBone(st0,st1,u*.07); label(lerp(spine[7].p,spine[18].p,.6),'肋骨',1); label(st1,'胸骨',1);
-  // clavicle + scapula
-  for(const s of [11,12]){ if(!ok(s)) continue;
-    longBone(add(st0,mul(sub(P[s],st0),.08)),P[s],u*.07);
-    const n=nrm(sub(P[s],sh)), a=add(P[s],mul(up,-T*.04)), b=add(add(sh,mul(n,u*.12)),mul(up,-T*.02)), c=add(add(sh,mul(n,u*.2)),mul(up,-T*.32));
-    ctx.save();ctx.globalAlpha=.45;shape(()=>{ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath()});ctx.restore();
-  }
-  label(mid(st0,P[11]),'锁骨',1);
-  // pelvis
-  const hL=P[23],hR=P[24], hn=nrm(sub(hL,hR)), hw=len(sub(hL,hR));
-  for(const [h,k] of [[hL,1],[hR,-1]]){ell(add(add(h,mul(up,T*.13)),mul(hn,k*hw*.12)),hw*.42,T*.14,Math.atan2(hn.y,hn.x)+k*.35);ell(add(h,mul(up,-T*.06)),hw*.14,T*.06,0,false);ell(h,u*.06,u*.06,0)}
-  const sac=spine[spine.length-1];
-  shape(()=>{const n=perp(up),a=add(sac.p,mul(n,hw*.2)),b=sub(sac.p,mul(n,hw*.2)),c=sub(sac.p,mul(up,T*.17));ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.closePath()});
-  {const a=add(hL,mul(up,-T*.12)),b=add(hR,mul(up,-T*.12)),c=add(mid(a,b),mul(up,-T*.05));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,b.x,b.y);ctx.strokeStyle=BONE;ctx.lineWidth=LW*2.2;ctx.stroke()}
-  label(add(hR,mul(up,T*.18)),'骨盆',-1); label(sac.p,'骶骨',1);
-  // limbs
-  const bone=(a,b,w,t,side)=>{if(ok(a)&&ok(b)){longBone(P[a],P[b],u*w); if(t) label(lerp(P[a],P[b],.45),t,side)}};
-  bone(11,13,.13,'肱骨',1); bone(12,14,.13,'',0);
-  for(const [e,w] of [[13,15],[14,16]]) if(ok(e)&&ok(w)){const n=perp(nrm(sub(P[w],P[e])));for(const k of [-1,1]) longBone(add(P[e],mul(n,k*u*.025)),add(P[w],mul(n,k*u*.03)),u*.06)}
-  if(ok(13)&&ok(15)) label(lerp(P[13],P[15],.5),'尺骨 / 桡骨',1);
-  bone(23,25,.2,'股骨',1); bone(24,26,.2,'股骨',-1);
-  for(const k of [25,26]) if(ok(k)) ell(add(P[k],mul(up,T*.01)),u*.065,u*.075,0);
-  if(ok(25)) label(P[25],'髌骨',1);
-  for(const [k,a] of [[25,27],[26,28]]) if(ok(k)&&ok(a)){const n=perp(nrm(sub(P[a],P[k]))),s=k===25?1:-1;longBone(P[k],P[a],u*.15);longBone(add(P[k],mul(n,u*.08*s)),add(P[a],mul(n,u*.06*s)),u*.05)}
-  if(ok(25)&&ok(27)) label(lerp(P[25],P[27],.5),'胫骨 / 腓骨',1);
-  for(const [w,ps] of [[15,[17,19,21]],[16,[18,20,22]]]) if(ok(w)) for(const f of ps){ if(!P[f]) continue;
-    const d=sub(P[f],P[w]); longBone(P[w],add(P[w],mul(d,.9)),u*.035); longBone(add(P[w],mul(d,1)),add(P[w],mul(d,1.6)),u*.025)}
-  for(const [a,h,t] of [[27,29,31],[28,30,32]]) if(ok(a)&&ok(t)){
-    longBone(P[a],P[h]||P[a],u*.09); const n=perp(nrm(sub(P[t],P[h]||P[a])));
-    for(let k=-2;k<=2;k++) longBone(add(P[a],mul(n,k*u*.022)),add(P[t],mul(n,k*u*.035)),u*.03)}
+  // head
+  let Mh;
+  if(!side && ok(7)&&ok(8)) Mh=simM(uv('earL'),uv('earR'),P[7],P[8],s);
+  else {const ear=(P[11].visibility??1)>=(P[12].visibility??1)?7:8; Mh=ok(ear)?anchorAt(Mt,'ear'+(ear===7?'L':'R'),P[ear]):Mt}
+  // keep skull no smaller than trunk-derived scale * .8 (ear points are noisy when the head turns)
+  if(mscale(Mh)<mscale(Mt)*.8){const q=apply(Mh,uv('earL'));Mh=anchorAt(keepScale(Mh,Mt),'earL',q)}
+  sprite('head'+sfx,Mh);
   ctx.restore();
+  // labels (screen space)
+  const at=(M,k)=>apply(M,uv(k));
+  label(apply(Mh,[0,1.66]),'颅骨',1); label(apply(Mh,[0,1.52]),'下颌骨',-1);
+  label(at(Mt,'c_C4'),'颈椎',-1); label(at(Mt,'c_T7'),'胸椎',-1); label(at(Mt,'c_L3'),'腰椎',-1); label(at(Mt,'c_sacrum'),'骶骨',1);
+  label(apply(Mt,[side?0.1:0.11*s,1.25]),'肋骨',1); label(apply(Mt,[side?0.09:0,1.31]),'胸骨',1);
+  if(!side) label(apply(Mt,[0.08*s,1.42]),'锁骨',1);
+  label(apply(Mt,[side?0:-0.12*s,0.98]),'骨盆',-1);
+  if(ok(11)&&ok(13)) label(lerp(P[11],P[13],.5),'肱骨',1);
+  if(ok(13)&&ok(15)) label(lerp(P[13],P[15],.5),'尺骨 / 桡骨',1);
+  if(ok(23)&&ok(25)) label(lerp(P[23],P[25],.45),'股骨',1);
+  if(ok(25)) label(P[25],'髌骨',1);
+  if(ok(25)&&ok(27)) label(lerp(P[25],P[27],.5),'胫骨 / 腓骨',1);
 }
-
 // ---------- analysis ----------
 const VISOK=.45; let P=null;
 const ok=i=>P&&P[i]&&(P[i].visibility??1)>VISOK;
