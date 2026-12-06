@@ -203,6 +203,8 @@ footer.site .latin{color:var(--bamboo-deep)}
       <h2>参数</h2>
       <div class="range"><label for="real">原始画面透出</label><input id="real" type="range" min="0" max="1" step="0.01"></div>
       <div class="range"><label for="bright">骨骼亮度</label><input id="bright" type="range" min="0.4" max="2" step="0.01"></div>
+      <div class="range"><label for="amp">侧弯显示放大 <span class="muted" id="ampv"></span></label><input id="amp" type="range" min="1" max="3" step="0.1"></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">只放大画面中脊柱的弯曲，测量表数值不变。</p>
     </section>
     <section class="card o6">
       <div class="card-head"><h2>分析报告</h2><button class="btn btn-ghost btn-sm" id="copyRep" disabled>复制</button></div>
@@ -233,17 +235,18 @@ const DEMO = location.hash === '#demo';
 const DISCLAIMER = '⚠ 本应用为初筛 / 辅助工具，不构成医学诊断。AI 生成的结果仅供可视化与流程参考，临床决策须由有资质的医师人工复核后做出。';
 
 // ---------- settings ----------
-const S = {style:'xray', real:.3, bright:1, labels:true, guides:true, shoot:'back'};
+const S = {style:'xray', real:.3, bright:1, labels:true, guides:true, shoot:'back', amp:2};
 try{Object.assign(S, JSON.parse(localStorage.getItem('ca_posture')||'{}'))}catch(e){}
 const save = () => {try{localStorage.setItem('ca_posture', JSON.stringify(S))}catch(e){}};
 function sync(){
   $('tXray').checked=S.style==='xray';
   for(const b of $('facingSeg').children){const on=b.dataset.v===S.shoot;b.className='btn btn-sm '+(on?'btn-primary':'btn-ghost')}
-  $('real').value=S.real; $('bright').value=S.bright; $('labels').checked=S.labels; $('guides').checked=S.guides;
+  $('real').value=S.real; $('amp').value=S.amp; $('ampv').textContent=S.amp.toFixed(1)+'×'; $('bright').value=S.bright; $('labels').checked=S.labels; $('guides').checked=S.guides;
 }
 $('tXray').onchange=e=>{S.style=e.target.checked?'xray':'solid';save()};
 for(const b of $('facingSeg').children) b.onclick=()=>{S.shoot=b.dataset.v;save();sync();EMA={}};
 $('real').oninput=e=>{S.real=+e.target.value;save()};
+$('amp').oninput=e=>{S.amp=+e.target.value;save();$('ampv').textContent=S.amp.toFixed(1)+'×'};
 $('bright').oninput=e=>{S.bright=+e.target.value;save()};
 $('labels').onchange=e=>{S.labels=e.target.checked;save()};
 $('guides').onchange=e=>{S.guides=e.target.checked;save()};
@@ -394,7 +397,7 @@ function drawSkeleton(P, A){
   const keepScale=(M,ref)=>{const k=mscale(ref)/(mscale(M)||1);return [M[0]*k,M[1]*k,M[2]*k,M[3]*k,0,0]};
   const anchorAt=(M,a,q)=>{const p=apply(M,uv(a));return [M[0],M[1],M[2],M[3],M[4]+q.x-p.x,M[5]+q.y-p.y]};
   // spine curve offset (screen space, perpendicular to trunk)
-  const n0=perp(A.up), cAmp=side?0:Math.max(-1,Math.min(1,(EMA.curve??0)/12))*A.u*.18;
+  const n0=perp(A.up), cAmp=side?0:Math.max(-1,Math.min(1,(EMA.curve??0)*S.amp/12))*A.u*.2;
   const c7=apply(Mt,uv('c_C7')), l5=apply(Mt,uv('c_L5'));
   // pelvis, sacrum, legs
   sprite('pelvis'+sfx,Mt); sprite('sacrum'+sfx,Mt);
@@ -407,9 +410,13 @@ function drawSkeleton(P, A){
       sprite('foot'+k+sfx,Mfo)}
   }
   // spine
-  VERT.forEach((v,i)=>{const c=apply(Mt,uv('c_'+v)); let off=V(0,0);
-    if(i>=7){const t=Math.max(0,Math.min(1,len(sub(c,c7))/(len(sub(l5,c7))||1)));off=mul(n0,cAmp*Math.sin(t*Math.PI))}
-    sprite(v+sfx,Mt,off.x,off.y)});
+  const L=len(sub(l5,c7))||1, axis=[];
+  VERT.forEach((v,i)=>{const c=apply(Mt,uv('c_'+v)); let off=V(0,0), M=Mt;
+    if(i>=7){const t=Math.max(0,Math.min(1,len(sub(c,c7))/L));off=mul(n0,cAmp*Math.sin(t*Math.PI));
+      const th=-Math.atan(cAmp*Math.PI*Math.cos(t*Math.PI)/L), co=Math.cos(th), si=Math.sin(th);
+      M=[co*Mt[0]-si*Mt[1],si*Mt[0]+co*Mt[1],co*Mt[2]-si*Mt[3],si*Mt[2]+co*Mt[3],co*(Mt[4]-c.x)-si*(Mt[5]-c.y)+c.x,si*(Mt[4]-c.x)+co*(Mt[5]-c.y)+c.y]}
+    axis.push(add(c,off)); sprite(v+sfx,M,off.x,off.y)});
+  A.axis=axis;
   // thorax & shoulder girdle
   sprite('thorax'+sfx,Mt); for(const k of ['L','R']){sprite('scap'+k+sfx,Mt);sprite('clav'+k+sfx,Mt)}
   // arms
@@ -521,6 +528,7 @@ function drawGuides(P,A){
     const ext=(a,b)=>{const d=mul(sub(a,b),.35);return [add(a,d),sub(b,d)]};
     line(...ext(P[11],P[12]),col(MET[0])); line(...ext(P[23],P[24]),col(MET[1]));
     line(V(A.hp.x,A.sh.y-A.T*.6),V(A.hp.x,A.hp.y+A.T*1.6),'rgba(255,255,255,.4)');
+    if(A.axis&&A.axis.length>8){ctx.save();ctx.setLineDash([]);ctx.lineWidth=2.5;ctx.strokeStyle=col(MET[4]);ctx.beginPath();A.axis.slice(6).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.restore()}
     ctx.setLineDash([]);
     for(const [h,k,a,m] of [[23,25,27,MET[7]],[24,26,28,MET[8]]]) if(ok(h)&&ok(k)&&ok(a)){line(P[h],P[a],'rgba(255,255,255,.3)');ctx.fillStyle=col(m);ctx.beginPath();ctx.arc(P[k].x,P[k].y,5,0,7);ctx.fill()}
   } else {
